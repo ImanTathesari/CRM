@@ -1,5 +1,5 @@
 import { Search, Bell, User } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 
 export function Header() {
   const { user, logout } = useAuth();

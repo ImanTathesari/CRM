@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { toast } from 'sonner';
@@ -17,7 +17,15 @@ export interface AuthState {
   isLoading: boolean;
 }
 
-export function useAuth() {
+interface AuthContextType extends AuthState {
+  login: (usernameOrEmail: string, password: string) => Promise<void>;
+  logout: () => void;
+  checkAuth: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
     user: null,
     isAuthenticated: false,
@@ -40,7 +48,6 @@ export function useAuth() {
 
       setState({ user, isAuthenticated: true, isLoading: false });
       toast.success('ورود با موفقیت انجام شد');
-      navigate('/dashboard');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'خطا در ورود');
       throw error;
@@ -75,5 +82,21 @@ export function useAuth() {
       });
   }, [navigate]);
 
-  return { ...state, login, logout, checkAuth };
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
+
+  return (
+    <AuthContext.Provider value={{ ...state, login, logout, checkAuth }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
 }

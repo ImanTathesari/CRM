@@ -57,7 +57,8 @@ C:\CRM\
 │       ├── index.css
 │       ├── assets/
 │       ├── lib/                # utils, api client, query client
-│       ├── hooks/              # useAuth
+│       ├── hooks/              # (empty — auth moved to contexts/)
+│       ├── contexts/           # AuthContext (React Context + provider for global auth state)
 │       ├── stores/
 │       ├── types/
 │       ├── components/
@@ -161,4 +162,5 @@ npm run lint
 - [x] `dotnet ef database update` applies migration to SQLite `crm.db` (verified)
 - [x] Admin seed configured: username=`admin`, password=`Admin123!`
 - [x] Frontend: Login page + empty Dashboard with RTL Layout
+- [x] Auth: shared global state via `AuthContext` — login redirects to Dashboard, refresh preserves session; `<BrowserRouter>` wraps `<AuthProvider>` so `useNavigate` works inside the provider
 - [ ] Stop — ready for Phase 1 (do not start Phase 1 without explicit approval)
