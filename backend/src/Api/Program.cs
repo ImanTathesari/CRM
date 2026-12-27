@@ -1,4 +1,7 @@
 using CRM.Application.Features.Auth;
+using CRM.Application.Features.BaseData.Validators;
+using CRM.Application.Features.CRM.Validators;
+using CRM.Application.Features.Organizations.Validators;
 using CRM.Application.Interfaces;
 using CRM.Api.Middleware;
 using CRM.Infrastructure.Data;
@@ -7,13 +10,14 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.Reflection;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Configuration
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Host=localhost;Database=crm;Username=postgres;Password=postgres;";
+    ?? "Data Source=crm.db";
 
 // Services
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -28,18 +32,27 @@ builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        var secret = builder.Configuration["JwtSettings:Secret"] ?? "your-32-character-secret-key-here";
+        var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+        var secret = jwtSettings["Secret"] ?? "your-32-character-secret-key-here";
+        var issuer = jwtSettings["Issuer"] ?? "crm-api";
+        var audience = jwtSettings["Audience"] ?? "crm-app";
         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
             ClockSkew = TimeSpan.Zero
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", p => p.RequireRole("Admin"));
+    options.AddPolicy("ManagerOrAdmin", p => p.RequireRole("Admin", "Manager"));
+});
 
 builder.Services.AddCors(options =>
 {
@@ -83,10 +96,12 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
-// Seed admin user
+// Apply pending migrations & seed all base data
 using (var scope = app.Services.CreateScope())
 {
-    await AdminSeed.SeedAdminAsync(scope.ServiceProvider);
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await db.Database.MigrateAsync();
+    await DatabaseSeeder.SeedAsync(scope.ServiceProvider);
 }
 
 // Middleware pipeline
@@ -104,5 +119,3 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
-
-

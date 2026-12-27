@@ -1,0 +1,377 @@
+// Phase 1 API Types matching .NET DTOs
+
+export interface BaseDto {
+  id: string;
+}
+
+export interface PagedResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+// Province
+export interface ProvinceDto extends BaseDto {
+  name: string;
+  code: string;
+}
+export interface CreateProvinceRequest {
+  name: string;
+  code: string;
+}
+export interface UpdateProvinceRequest extends BaseDto {
+  name: string;
+  code: string;
+}
+
+// Department
+export interface DepartmentDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateDepartmentRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateDepartmentRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// Permission
+export interface PermissionDto extends BaseDto {
+  name: string;
+  code: string;
+  description?: string;
+}
+export interface CreatePermissionRequest {
+  name: string;
+  code: string;
+  description?: string;
+}
+export interface UpdatePermissionRequest extends BaseDto {
+  name: string;
+  code: string;
+  description?: string;
+}
+
+// OrganizationType
+export interface OrganizationTypeDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateOrganizationTypeRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateOrganizationTypeRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// CurrentSoftware
+export interface CurrentSoftwareDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateCurrentSoftwareRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateCurrentSoftwareRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// LeadSource
+export interface LeadSourceDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateLeadSourceRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateLeadSourceRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// FollowUpResult
+export interface FollowUpResultDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateFollowUpResultRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateFollowUpResultRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// LossReason
+export interface LossReasonDto extends BaseDto {
+  name: string;
+  description?: string;
+}
+export interface CreateLossReasonRequest {
+  name: string;
+  description?: string;
+}
+export interface UpdateLossReasonRequest extends BaseDto {
+  name: string;
+  description?: string;
+}
+
+// CRMStatus
+export interface CRMStatusDto extends BaseDto {
+  name: string;
+  description?: string;
+  color: string;
+  sortOrder: number;
+}
+export interface CreateCRMStatusRequest {
+  name: string;
+  description?: string;
+  color: string;
+  sortOrder: number;
+}
+export interface UpdateCRMStatusRequest extends BaseDto {
+  name: string;
+  description?: string;
+  color: string;
+  sortOrder: number;
+}
+
+// Organization
+export interface OrganizationDto extends BaseDto {
+  name: string;
+  organizationTypeId: string;
+  organizationTypeName: string;
+  website?: string;
+  provinceId: string;
+  provinceName: string;
+  address?: string;
+  phone?: string;
+}
+export interface CreateOrganizationRequest {
+  name: string;
+  organizationTypeId: string;
+  website?: string;
+  provinceId: string;
+  address?: string;
+  phone?: string;
+}
+export interface UpdateOrganizationRequest extends BaseDto {
+  name: string;
+  organizationTypeId: string;
+  website?: string;
+  provinceId: string;
+  address?: string;
+  phone?: string;
+}
+
+// OrganizationAgent
+export interface OrganizationAgentDto extends BaseDto {
+  organizationId: string;
+  organizationName: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+  isPrimary: boolean;
+}
+export interface CreateOrganizationAgentRequest {
+  organizationId: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+  isPrimary: boolean;
+}
+export interface UpdateOrganizationAgentRequest extends BaseDto {
+  organizationId: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+  isPrimary: boolean;
+}
+
+// User
+export interface UserDto {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  departmentId?: string;
+  isActive: boolean;
+}
+
+// CRM Lead
+export type LeadTemperature = 'Cold' | 'Warm' | 'Hot';
+
+export interface CRMLeadDto extends BaseDto {
+  code: string;
+  organizationId: string;
+  organizationName: string;
+  agentId?: string;
+  agentFullName?: string;
+  leadSourceId: string;
+  leadSourceName: string;
+  temperature: LeadTemperature;
+  expertCount: number;
+  dataVolume?: string;
+  currentSoftwareId?: string;
+  currentSoftwareName?: string;
+  assignedUserId?: string;
+  assignedUserName?: string;
+  statusId: string;
+  statusName: string;
+  statusColor: string;
+  lossReasonId?: string;
+  lossReasonName?: string;
+  statusDescription?: string;
+}
+export interface CreateCRMLeadRequest {
+  code: string;
+  organizationId: string;
+  agentId?: string;
+  leadSourceId: string;
+  temperature: LeadTemperature;
+  expertCount: number;
+  dataVolume?: string;
+  currentSoftwareId?: string;
+  assignedUserId?: string;
+  statusId: string;
+  lossReasonId?: string;
+  statusDescription?: string;
+}
+export interface UpdateCRMLeadRequest extends BaseDto {
+  code: string;
+  organizationId: string;
+  agentId?: string;
+  leadSourceId: string;
+  temperature: LeadTemperature;
+  expertCount: number;
+  dataVolume?: string;
+  currentSoftwareId?: string;
+  assignedUserId?: string;
+  statusId: string;
+  lossReasonId?: string;
+  statusDescription?: string;
+}
+
+// CRM Contact
+export interface CRMContactDto extends BaseDto {
+  crmLeadId: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+}
+export interface CreateCRMContactRequest {
+  crmLeadId: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+}
+export interface UpdateCRMContactRequest extends BaseDto {
+  crmLeadId: string;
+  fullName: string;
+  roleTitle?: string;
+  mobile?: string;
+  email?: string;
+}
+
+// CRM FollowUp
+export type FollowUpStatus = 'Open' | 'Completed' | 'Cancelled';
+
+export interface CRMFollowUpDto extends BaseDto {
+  crmLeadId: string;
+  sequenceNumber: number;
+  scheduledAt: string;
+  completedAt?: string;
+  followUpResultId: string;
+  followUpResultName: string;
+  status: FollowUpStatus;
+  notes?: string;
+}
+export interface CreateCRMFollowUpRequest {
+  crmLeadId: string;
+  sequenceNumber: number;
+  scheduledAt: string;
+  completedAt?: string;
+  followUpResultId: string;
+  status: FollowUpStatus;
+  notes?: string;
+}
+export interface UpdateCRMFollowUpRequest extends BaseDto {
+  crmLeadId: string;
+  sequenceNumber: number;
+  scheduledAt: string;
+  completedAt?: string;
+  followUpResultId: string;
+  status: FollowUpStatus;
+  notes?: string;
+}
+
+// CRM DemoMeeting
+export type DemoMeetingStatus = 'Scheduled' | 'Completed' | 'Cancelled';
+
+export interface CRMDemoMeetingDto extends BaseDto {
+  crmLeadId: string;
+  meetingAt: string;
+  presenterUserId?: string;
+  presenterUserName?: string;
+  status: DemoMeetingStatus;
+  result?: string;
+  notes?: string;
+}
+export interface CreateCRMDemoMeetingRequest {
+  crmLeadId: string;
+  meetingAt: string;
+  presenterUserId?: string;
+  status: DemoMeetingStatus;
+  result?: string;
+  notes?: string;
+}
+export interface UpdateCRMDemoMeetingRequest extends BaseDto {
+  crmLeadId: string;
+  meetingAt: string;
+  presenterUserId?: string;
+  status: DemoMeetingStatus;
+  result?: string;
+  notes?: string;
+}
+
+// CRM LeadAssignment
+export interface CRMLeadAssignmentDto extends BaseDto {
+  crmLeadId: string;
+  fromUserId: string;
+  toUserId: string;
+  reason?: string;
+  assignedAt: string;
+}
+export interface CreateCRMLeadAssignmentRequest {
+  crmLeadId: string;
+  fromUserId: string;
+  toUserId: string;
+  reason?: string;
+}
+
+// CRM StatusHistory
+export interface CRMStatusHistoryDto extends BaseDto {
+  crmLeadId: string;
+  fromStatusId: string;
+  fromStatusName: string;
+  toStatusId: string;
+  toStatusName: string;
+  reason?: string;
+  changedByUserId?: string;
+  changedAt: string;
+}

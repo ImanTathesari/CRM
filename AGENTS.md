@@ -163,4 +163,31 @@ npm run lint
 - [x] Admin seed configured: username=`admin`, password=`Admin123!`
 - [x] Frontend: Login page + empty Dashboard with RTL Layout
 - [x] Auth: shared global state via `AuthContext` — login redirects to Dashboard, refresh preserves session; `<BrowserRouter>` wraps `<AuthProvider>` so `useNavigate` works inside the provider
-- [ ] Stop — ready for Phase 1 (do not start Phase 1 without explicit approval)
+
+## Phase 1 — Complete
+
+### Backend (verified)
+- All Phase 1 entities with `Guid` primary keys: Department, Permission, Province (31 seeded), OrganizationType, Organization, OrganizationAgent, CurrentSoftware, LeadSource, FollowUpResult, LossReason, CRMStatus, CRMLead, CRMContact, CRMFollowUp, CRMDemoMeeting, CRMLeadAssignment, CRMStatusHistory
+- User updated with DepartmentId FK
+- REST API controllers: BaseDataController, OrganizationController, OrganizationAgentController, CRMLeadController, CRMContactController, CRMFollowUpController, CRMDemoMeetingController, CRMLeadAssignmentController, CRMStatusHistoryController, UserController, RoleController
+- Role-based authorization: `[Authorize]`, `[Authorize(Roles="Admin")]`, `[Authorize(Roles="Admin,Manager")]`
+- EF Core migration `InitialCreate` created and applied to SQLite `crm.db`
+- `dotnet build` — 0 errors, 0 warnings
+
+### Frontend (verified)
+- `npm run build` — 0 TypeScript errors, 0 Vite errors
+- RTL Persian UI with Vazirmatn font, minimal Linear/Attio-inspired design
+- Sidebar: Dashboard, Users, Organizations, CRM Leads, Settings (Base Data tabbed under Settings)
+- Pages: Users, Organizations, OrganizationAgents, BaseData (tabbed for all 9 base data types), CRMLeads
+- Reusable UI: Table, Badge, FormDrawer (slide-over), Select, Tabs
+- API service layer with typed CRUD operations for all entities
+
+### How to Test Phase 1
+
+1. **Backend**: `dotnet run --project src/Api` (runs on http://localhost:5051)
+2. **Frontend**: `npm run dev` in `frontend/` (runs on http://localhost:5173)
+3. **Login**: username=`admin`, password=`Admin123!`
+4. **Navigate**: Dashboard → Users → Organizations → CRM Leads → Settings (Base Data tabs)
+5. **API docs**: http://localhost:5051/swagger
+
+- [ ] Stop — ready for Phase 2 (do not start Phase 2 without explicit approval)

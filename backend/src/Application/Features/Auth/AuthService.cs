@@ -129,20 +129,34 @@ public class AuthService : IAuthService
         return (accessToken, refreshToken, expiresAt);
     }
 
-    private static ClaimsPrincipal? GetPrincipalFromExpiredToken(string? token)
+    private ClaimsPrincipal? GetPrincipalFromExpiredToken(string? token)
     {
         if (string.IsNullOrWhiteSpace(token)) return null;
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("your-32-character-secret-key-here"));
+        var jwtSettings = _configuration.GetSection("JwtSettings");
+        var secret = jwtSettings["Secret"] ?? "your-32-character-secret-key-here";
+        var issuer = jwtSettings["Issuer"] ?? "crm-api";
+        var audience = jwtSettings["Audience"] ?? "crm-app";
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var validation = new TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
+            ValidateIssuer = true,
+            ValidIssuer = issuer,
+            ValidateAudience = true,
+            ValidAudience = audience,
             ValidateIssuerSigningKey = true,
             IssuerSigningKey = key,
             ValidateLifetime = false
         };
 
-        return new JwtSecurityTokenHandler().ValidateToken(token, validation, out _);
+        try
+        {
+            return new JwtSecurityTokenHandler().ValidateToken(token, validation, out var securityToken);
+        }
+        catch (SecurityTokenException)
+        {
+            return null;
+        }
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Microsoft.IdentityModel.Tokens;
 using System.Text.Json;
 
 namespace CRM.Api.Middleware;
@@ -22,11 +23,25 @@ public class ErrorHandlingMiddleware
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
-            context.Response.ContentType = "application/json";
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            var (statusCode, message) = ex switch
+            {
+                UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, ex.Message),
+                SecurityTokenException => (StatusCodes.Status401Unauthorized, "Invalid or expired token."),
+                KeyNotFoundException => (StatusCodes.Status404NotFound, ex.Message),
+                ArgumentException => (StatusCodes.Status400BadRequest, ex.Message),
+                InvalidOperationException => (StatusCodes.Status409Conflict, ex.Message),
+                _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
+            };
 
-            var response = new { error = "An unexpected error occurred." };
+            if (statusCode >= 500)
+                _logger.LogError(ex, "Unhandled exception: {Message}", ex.Message);
+            else
+                _logger.LogWarning("Handled exception ({StatusCode}): {Message}", statusCode, ex.Message);
+
+            context.Response.ContentType = "application/json";
+            context.Response.StatusCode = statusCode;
+
+            var response = new { error = message };
             await context.Response.WriteAsync(JsonSerializer.Serialize(response));
         }
     }

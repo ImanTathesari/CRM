@@ -2,6 +2,11 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { Layout } from '@/components/layout/Layout';
 import { Login } from '@/pages/Login';
 import { Dashboard } from '@/pages/Dashboard';
+import Users from '@/pages/Users';
+import Organizations from '@/pages/Organizations';
+import OrganizationAgents from '@/pages/OrganizationAgents';
+import BaseData from '@/pages/BaseData';
+import CRMLeads from '@/pages/CRMLeads';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function App() {
@@ -20,6 +25,11 @@ export function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Dashboard />} />
             <Route path="dashboard" element={<Dashboard />} />
+            <Route path="users" element={<Users />} />
+            <Route path="organizations" element={<Organizations />} />
+            <Route path="organization-agents" element={<OrganizationAgents />} />
+            <Route path="base-data" element={<BaseData />} />
+            <Route path="crm-leads" element={<CRMLeads />} />
           </Route>
           <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         </>

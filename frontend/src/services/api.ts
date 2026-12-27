@@ -1,0 +1,98 @@
+import api from '@/lib/api';
+import type {
+  ProvinceDto, CreateProvinceRequest, UpdateProvinceRequest,
+  DepartmentDto, CreateDepartmentRequest, UpdateDepartmentRequest,
+  PermissionDto, CreatePermissionRequest, UpdatePermissionRequest,
+  OrganizationTypeDto, CreateOrganizationTypeRequest, UpdateOrganizationTypeRequest,
+  CurrentSoftwareDto, CreateCurrentSoftwareRequest, UpdateCurrentSoftwareRequest,
+  LeadSourceDto, CreateLeadSourceRequest, UpdateLeadSourceRequest,
+  FollowUpResultDto, CreateFollowUpResultRequest, UpdateFollowUpResultRequest,
+  LossReasonDto, CreateLossReasonRequest, UpdateLossReasonRequest,
+  CRMStatusDto, CreateCRMStatusRequest, UpdateCRMStatusRequest,
+  OrganizationDto, CreateOrganizationRequest, UpdateOrganizationRequest,
+  OrganizationAgentDto, CreateOrganizationAgentRequest, UpdateOrganizationAgentRequest,
+  UserDto,
+  CRMLeadDto, CreateCRMLeadRequest, UpdateCRMLeadRequest,
+  CRMContactDto, CreateCRMContactRequest, UpdateCRMContactRequest,
+  CRMFollowUpDto, CreateCRMFollowUpRequest, UpdateCRMFollowUpRequest,
+  CRMDemoMeetingDto, CreateCRMDemoMeetingRequest, UpdateCRMDemoMeetingRequest,
+  CRMLeadAssignmentDto, CreateCRMLeadAssignmentRequest,
+  CRMStatusHistoryDto,
+} from '@/types/api';
+
+// Generic CRUD helper
+function crud<T, TCreate, TUpdate>(basePath: string) {
+  return {
+    list: () => api.get<T[]>(`/${basePath}`),
+    get: (id: string) => api.get<T>(`/${basePath}/${id}`),
+    create: (data: TCreate) => api.post<T>(`/${basePath}`, data),
+    update: (id: string, data: TUpdate) => api.put<T>(`/${basePath}/${id}`, data),
+    delete: (id: string) => api.delete<void>(`/${basePath}/${id}`),
+  };
+}
+
+// Base Data APIs
+export const provinceApi = crud<ProvinceDto, CreateProvinceRequest, UpdateProvinceRequest>('base-data/provinces');
+export const departmentApi = crud<DepartmentDto, CreateDepartmentRequest, UpdateDepartmentRequest>('base-data/departments');
+export const permissionApi = crud<PermissionDto, CreatePermissionRequest, UpdatePermissionRequest>('base-data/permissions');
+export const organizationTypeApi = crud<OrganizationTypeDto, CreateOrganizationTypeRequest, UpdateOrganizationTypeRequest>('base-data/organization-types');
+export const currentSoftwareApi = crud<CurrentSoftwareDto, CreateCurrentSoftwareRequest, UpdateCurrentSoftwareRequest>('base-data/current-softwares');
+export const leadSourceApi = crud<LeadSourceDto, CreateLeadSourceRequest, UpdateLeadSourceRequest>('base-data/lead-sources');
+export const followUpResultApi = crud<FollowUpResultDto, CreateFollowUpResultRequest, UpdateFollowUpResultRequest>('base-data/follow-up-results');
+export const lossReasonApi = crud<LossReasonDto, CreateLossReasonRequest, UpdateLossReasonRequest>('base-data/loss-reasons');
+export const crmStatusApi = crud<CRMStatusDto, CreateCRMStatusRequest, UpdateCRMStatusRequest>('base-data/crm-statuses');
+
+// Organizations APIs
+export const organizationApi = crud<OrganizationDto, CreateOrganizationRequest, UpdateOrganizationRequest>('organizations');
+export const organizationAgentApi = crud<OrganizationAgentDto, CreateOrganizationAgentRequest, UpdateOrganizationAgentRequest>('organization-agents');
+
+// Users API
+export const userApi = {
+  list: () => api.get<UserDto[]>('/users'),
+  get: (id: string) => api.get<UserDto>(`/users/${id}`),
+};
+
+// CRM Leads API
+export const crmLeadApi = {
+  list: () => api.get<CRMLeadDto[]>('/crm-leads'),
+  get: (id: string) => api.get<CRMLeadDto>(`/crm-leads/${id}`),
+  create: (data: CreateCRMLeadRequest) => api.post<CRMLeadDto>('/crm-leads', data),
+  update: (id: string, data: UpdateCRMLeadRequest) => api.put<CRMLeadDto>(`/crm-leads/${id}`, data),
+};
+
+// CRM Contacts API
+export const crmContactApi = {
+  list: () => api.get<CRMContactDto[]>('/crm-contacts'),
+  get: (id: string) => api.get<CRMContactDto>(`/crm-contacts/${id}`),
+  create: (data: CreateCRMContactRequest) => api.post<CRMContactDto>('/crm-contacts', data),
+  update: (id: string, data: UpdateCRMContactRequest) => api.put<CRMContactDto>(`/crm-contacts/${id}`, data),
+};
+
+// CRM FollowUps API
+export const crmFollowUpApi = {
+  list: () => api.get<CRMFollowUpDto[]>('/crm-follow-ups'),
+  get: (id: string) => api.get<CRMFollowUpDto>(`/crm-follow-ups/${id}`),
+  create: (data: CreateCRMFollowUpRequest) => api.post<CRMFollowUpDto>('/crm-follow-ups', data),
+  update: (id: string, data: UpdateCRMFollowUpRequest) => api.put<CRMFollowUpDto>(`/crm-follow-ups/${id}`, data),
+};
+
+// CRM DemoMeetings API
+export const crmDemoMeetingApi = {
+  list: () => api.get<CRMDemoMeetingDto[]>('/crm-demo-meetings'),
+  get: (id: string) => api.get<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}`),
+  create: (data: CreateCRMDemoMeetingRequest) => api.post<CRMDemoMeetingDto>('/crm-demo-meetings', data),
+  update: (id: string, data: UpdateCRMDemoMeetingRequest) => api.put<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}`, data),
+};
+
+// CRM LeadAssignments API
+export const crmLeadAssignmentApi = {
+  list: () => api.get<CRMLeadAssignmentDto[]>('/crm-lead-assignments'),
+  get: (id: string) => api.get<CRMLeadAssignmentDto>(`/crm-lead-assignments/${id}`),
+  create: (data: CreateCRMLeadAssignmentRequest) => api.post<CRMLeadAssignmentDto>('/crm-lead-assignments', data),
+};
+
+// CRM StatusHistory API
+export const crmStatusHistoryApi = {
+  list: () => api.get<CRMStatusHistoryDto[]>('/crm-status-history'),
+  get: (id: string) => api.get<CRMStatusHistoryDto>(`/crm-status-history/${id}`),
+};

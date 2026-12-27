@@ -5,17 +5,14 @@ import {
   Settings,
   Menu,
   X,
-  Calendar,
-  Phone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
-  { href: '/contacts', label: 'مخاطبان', icon: Users },
-  { href: '/activities', label: 'پیگیری‌ها', icon: Calendar },
-  { href: '/tasks', label: 'وظایف', icon: Phone },
-  { href: '/reports', label: 'گزارش‌ها', icon: Calendar },
+  { href: '/users', label: 'کاربران', icon: Users },
+  { href: '/organizations', label: 'سازمان‌ها', icon: Users },
+  { href: '/crm-leads', label: 'سرنخ‌ها', icon: LayoutDashboard },
   { href: '/settings', label: 'تنظیمات', icon: Settings },
 ];
 
