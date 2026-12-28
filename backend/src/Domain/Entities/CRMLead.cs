@@ -17,6 +17,7 @@ public class CRMLead : BaseEntity, ISoftDeletable, IAuditable
     public Guid StatusId { get; set; }
     public Guid? LossReasonId { get; set; }
     public string? StatusDescription { get; set; }
+    public DateTime? FirstContactAt { get; set; }
 
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }

@@ -7,8 +7,8 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export function Table({ className, ...props }: TableProps) {
   return (
-    <div className="rounded-xl border bg-card text-card-foreground shadow overflow-x-auto">
-      <table className={cn('w-full text-sm', className)} {...props} />
+    <div className="w-full overflow-x-auto">
+      <table className={cn('w-full border-collapse text-right text-[13px]', className)} {...props} />
     </div>
   );
 }
@@ -18,7 +18,12 @@ export interface TableHeaderProps extends React.HTMLAttributes<HTMLTableSectionE
 }
 
 export function TableHeader({ className, ...props }: TableHeaderProps) {
-  return <thead className={cn('border-b bg-muted/50', className)} {...props} />;
+  return (
+    <thead
+      className={cn('border-b border-slate-200/80 bg-slate-50/75', className)}
+      {...props}
+    />
+  );
 }
 
 export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionElement> {
@@ -26,7 +31,12 @@ export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionEle
 }
 
 export function TableBody({ className, ...props }: TableBodyProps) {
-  return <tbody className={cn('[&_tr:last-child]:border-0', className)} {...props} />;
+  return (
+    <tbody
+      className={cn('divide-y divide-slate-100 bg-white', className)}
+      {...props}
+    />
+  );
 }
 
 export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionElement> {
@@ -35,7 +45,10 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionE
 
 export function TableFooter({ className, ...props }: TableFooterProps) {
   return (
-    <tfoot className={cn('border-t bg-muted/50 font-medium text-muted-foreground', className)} {...props} />
+    <tfoot
+      className={cn('border-t border-slate-200/80 bg-slate-50/75 font-medium text-slate-600', className)}
+      {...props}
+    />
   );
 }
 
@@ -47,7 +60,7 @@ export function TableRow({ className, ...props }: TableRowProps) {
   return (
     <tr
       className={cn(
-        'border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted',
+        'transition-colors duration-100 hover:bg-slate-50/80 data-[state=selected]:bg-indigo-50/40',
         className,
       )}
       {...props}
@@ -63,7 +76,7 @@ export function TableHead({ className, ...props }: TableHeadProps) {
   return (
     <th
       className={cn(
-        'h-10 px-4 text-left align-middle font-medium text-muted-foreground',
+        'h-10 px-4 text-right align-middle text-[11px] font-semibold tracking-wide text-slate-500 whitespace-nowrap',
         className,
       )}
       {...props}
@@ -78,7 +91,10 @@ export interface TableCellProps extends React.HTMLAttributes<HTMLTableCellElemen
 
 export function TableCell({ className, ...props }: TableCellProps) {
   return (
-    <td className={cn('p-4 align-middle', className)} {...props} />
+    <td
+      className={cn('px-4 py-3.5 align-middle text-[13px] text-slate-700', className)}
+      {...props}
+    />
   );
 }
 
@@ -88,6 +104,6 @@ export interface TableCaptionProps extends React.HTMLAttributes<HTMLTableCaption
 
 export function TableCaption({ className, ...props }: TableCaptionProps) {
   return (
-    <caption className={cn('mt-4 text-sm text-muted-foreground', className)} {...props} />
+    <caption className={cn('mt-4 text-xs text-slate-500', className)} {...props} />
   );
 }

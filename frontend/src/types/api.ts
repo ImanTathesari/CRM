@@ -268,24 +268,30 @@ export interface UpdateCRMLeadRequest extends BaseDto {
 // CRM Contact
 export interface CRMContactDto extends BaseDto {
   crmLeadId: string;
-  fullName: string;
-  roleTitle?: string;
-  mobile?: string;
-  email?: string;
+  organizationAgentId: string;
+  organizationAgentName: string;
+  organizationAgentMobile?: string;
+  organizationAgentRoleTitle?: string;
+  contactAt: string;
+  followUpResultId: string;
+  followUpResultName: string;
+  notes?: string;
+  userId: string;
+  userName: string;
 }
 export interface CreateCRMContactRequest {
   crmLeadId: string;
-  fullName: string;
-  roleTitle?: string;
-  mobile?: string;
-  email?: string;
+  organizationAgentId: string;
+  contactAt: string;
+  followUpResultId: string;
+  notes?: string;
 }
 export interface UpdateCRMContactRequest extends BaseDto {
   crmLeadId: string;
-  fullName: string;
-  roleTitle?: string;
-  mobile?: string;
-  email?: string;
+  organizationAgentId: string;
+  contactAt: string;
+  followUpResultId: string;
+  notes?: string;
 }
 
 // CRM FollowUp
@@ -293,6 +299,8 @@ export type FollowUpStatus = 'Open' | 'Completed' | 'Cancelled';
 
 export interface CRMFollowUpDto extends BaseDto {
   crmLeadId: string;
+  crmLeadCode: string;
+  organizationName: string;
   sequenceNumber: number;
   scheduledAt: string;
   completedAt?: string;
@@ -300,24 +308,45 @@ export interface CRMFollowUpDto extends BaseDto {
   followUpResultName: string;
   status: FollowUpStatus;
   notes?: string;
+  assignedUserId?: string;
+  assignedUserName?: string;
 }
 export interface CreateCRMFollowUpRequest {
   crmLeadId: string;
-  sequenceNumber: number;
   scheduledAt: string;
-  completedAt?: string;
-  followUpResultId: string;
-  status: FollowUpStatus;
   notes?: string;
+  assignedUserId?: string;
+}
+export interface CompleteCRMFollowUpRequest {
+  completedAt: string;
+  followUpResultId: string;
+  notes?: string;
+  scheduleNext: boolean;
+  nextScheduledAt?: string;
+  nextNotes?: string;
+}
+export interface RescheduleCRMFollowUpRequest {
+  scheduledAt: string;
 }
 export interface UpdateCRMFollowUpRequest extends BaseDto {
   crmLeadId: string;
-  sequenceNumber: number;
   scheduledAt: string;
   completedAt?: string;
   followUpResultId: string;
   status: FollowUpStatus;
   notes?: string;
+  assignedUserId?: string;
+}
+
+export interface CRMWorktableResponse {
+  todayCount: number;
+  overdueCount: number;
+  futureCount: number;
+  completedCount: number;
+  items: Array<CRMFollowUpDto & { overdueDays?: number }>;
+  totalCount: number;
+  page: number;
+  pageSize: number;
 }
 
 // CRM DemoMeeting

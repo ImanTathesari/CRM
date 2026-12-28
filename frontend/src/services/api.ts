@@ -14,7 +14,7 @@ import type {
   UserDto,
   CRMLeadDto, CreateCRMLeadRequest, UpdateCRMLeadRequest,
   CRMContactDto, CreateCRMContactRequest, UpdateCRMContactRequest,
-  CRMFollowUpDto, CreateCRMFollowUpRequest, UpdateCRMFollowUpRequest,
+  CRMFollowUpDto, CreateCRMFollowUpRequest, CompleteCRMFollowUpRequest, RescheduleCRMFollowUpRequest, UpdateCRMFollowUpRequest, CRMWorktableResponse,
   CRMDemoMeetingDto, CreateCRMDemoMeetingRequest, UpdateCRMDemoMeetingRequest,
   CRMLeadAssignmentDto, CreateCRMLeadAssignmentRequest,
   CRMStatusHistoryDto,
@@ -62,18 +62,40 @@ export const crmLeadApi = {
 
 // CRM Contacts API
 export const crmContactApi = {
-  list: () => api.get<CRMContactDto[]>('/crm-contacts'),
+  list: (leadId?: string) => api.get<CRMContactDto[]>(leadId ? `/crm-contacts?leadId=${leadId}` : '/crm-contacts'),
   get: (id: string) => api.get<CRMContactDto>(`/crm-contacts/${id}`),
   create: (data: CreateCRMContactRequest) => api.post<CRMContactDto>('/crm-contacts', data),
   update: (id: string, data: UpdateCRMContactRequest) => api.put<CRMContactDto>(`/crm-contacts/${id}`, data),
+  delete: (id: string) => api.delete<void>(`/crm-contacts/${id}`),
 };
 
 // CRM FollowUps API
 export const crmFollowUpApi = {
-  list: () => api.get<CRMFollowUpDto[]>('/crm-follow-ups'),
+  list: (params?: { leadId?: string; assignedUserId?: string; status?: string }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.leadId) searchParams.append('leadId', params.leadId);
+    if (params?.assignedUserId) searchParams.append('assignedUserId', params.assignedUserId);
+    if (params?.status) searchParams.append('status', params.status);
+    const qs = searchParams.toString();
+    return api.get<CRMFollowUpDto[]>(qs ? `/crm-follow-ups?${qs}` : '/crm-follow-ups');
+  },
+  worktable: (params?: { tab?: string; assignedUserId?: string; departmentId?: string; search?: string; page?: number; pageSize?: number }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.tab) searchParams.append('tab', params.tab);
+    if (params?.assignedUserId) searchParams.append('assignedUserId', params.assignedUserId);
+    if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+    if (params?.search) searchParams.append('search', params.search);
+    if (params?.page) searchParams.append('page', params.page.toString());
+    if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+    const qs = searchParams.toString();
+    return api.get<CRMWorktableResponse>(qs ? `/crm-follow-ups/worktable?${qs}` : '/crm-follow-ups/worktable');
+  },
   get: (id: string) => api.get<CRMFollowUpDto>(`/crm-follow-ups/${id}`),
   create: (data: CreateCRMFollowUpRequest) => api.post<CRMFollowUpDto>('/crm-follow-ups', data),
+  complete: (id: string, data: CompleteCRMFollowUpRequest) => api.post<void>(`/crm-follow-ups/${id}/complete`, data),
+  reschedule: (id: string, data: RescheduleCRMFollowUpRequest) => api.put<void>(`/crm-follow-ups/${id}/reschedule`, data),
   update: (id: string, data: UpdateCRMFollowUpRequest) => api.put<CRMFollowUpDto>(`/crm-follow-ups/${id}`, data),
+  delete: (id: string) => api.delete<void>(`/crm-follow-ups/${id}`),
 };
 
 // CRM DemoMeetings API

@@ -7,6 +7,7 @@ import Organizations from '@/pages/Organizations';
 import OrganizationAgents from '@/pages/OrganizationAgents';
 import BaseData from '@/pages/BaseData';
 import CRMLeads from '@/pages/CRMLeads';
+import CRMWorktable from '@/pages/CRMWorktable';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function App() {
@@ -30,6 +31,7 @@ export function App() {
             <Route path="organization-agents" element={<OrganizationAgents />} />
             <Route path="base-data" element={<BaseData />} />
             <Route path="crm-leads" element={<CRMLeads />} />
+            <Route path="crm-worktable" element={<CRMWorktable />} />
           </Route>
           <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         </>

@@ -26,6 +26,9 @@ namespace CRM.Data.Migrations
                     b.Property<Guid>("CRMLeadId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime>("ContactAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -35,20 +38,16 @@ namespace CRM.Data.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Email")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FullName")
-                        .IsRequired()
+                    b.Property<Guid>("FollowUpResultId")
                         .HasColumnType("TEXT");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("Mobile")
+                    b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("RoleTitle")
+                    b.Property<Guid>("OrganizationAgentId")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("UpdatedAt")
@@ -57,9 +56,20 @@ namespace CRM.Data.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CRMLeadId");
+
+                    b.HasIndex("ContactAt");
+
+                    b.HasIndex("FollowUpResultId");
+
+                    b.HasIndex("OrganizationAgentId");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("CRMContacts");
                 });
@@ -121,6 +131,9 @@ namespace CRM.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("AssignedUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid>("CRMLeadId")
                         .HasColumnType("TEXT");
 
@@ -162,11 +175,15 @@ namespace CRM.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignedUserId");
+
                     b.HasIndex("CRMLeadId");
 
                     b.HasIndex("FollowUpResultId");
 
                     b.HasIndex("ScheduledAt");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("CRMLeadId", "SequenceNumber")
                         .IsUnique();
@@ -207,6 +224,9 @@ namespace CRM.Data.Migrations
 
                     b.Property<int>("ExpertCount")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("FirstContactAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("INTEGER");
@@ -939,7 +959,31 @@ namespace CRM.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CRM.Domain.Entities.FollowUpResult", "FollowUpResult")
+                        .WithMany()
+                        .HasForeignKey("FollowUpResultId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.Domain.Entities.OrganizationAgent", "OrganizationAgent")
+                        .WithMany()
+                        .HasForeignKey("OrganizationAgentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CRM.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("CRMLead");
+
+                    b.Navigation("FollowUpResult");
+
+                    b.Navigation("OrganizationAgent");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("CRM.Domain.Entities.CRMDemoMeeting", b =>
@@ -962,6 +1006,11 @@ namespace CRM.Data.Migrations
 
             modelBuilder.Entity("CRM.Domain.Entities.CRMFollowUp", b =>
                 {
+                    b.HasOne("CRM.Domain.Entities.User", "AssignedUser")
+                        .WithMany()
+                        .HasForeignKey("AssignedUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Domain.Entities.CRMLead", "CRMLead")
                         .WithMany("FollowUps")
                         .HasForeignKey("CRMLeadId")
@@ -973,6 +1022,8 @@ namespace CRM.Data.Migrations
                         .HasForeignKey("FollowUpResultId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AssignedUser");
 
                     b.Navigation("CRMLead");
 

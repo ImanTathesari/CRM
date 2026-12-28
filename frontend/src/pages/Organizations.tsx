@@ -2,15 +2,28 @@ import {
   useState,
   useEffect,
   useCallback,
+  useMemo,
 } from 'react';
 import { OrganizationDto } from '@/types/api';
 import { organizationApi, organizationTypeApi, provinceApi } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { FormDrawer } from '@/components/ui/form-drawer';
-import { Edit2, Plus, Save, RefreshCw } from 'lucide-react';
+import {
+  Edit2,
+  Plus,
+  Save,
+  RefreshCw,
+  Search,
+  Building2,
+  Globe,
+  Phone,
+  MapPin,
+  Inbox,
+} from 'lucide-react';
 import {
   Select,
   SelectTrigger,
@@ -27,6 +40,7 @@ export default function Organizations() {
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState<{
     name: string;
     organizationTypeId: string;
@@ -94,61 +108,171 @@ export default function Organizations() {
     }
   };
 
-  const getOrgTypeName = (id: string) => organizationTypes.find((t) => t.id === id)?.name || '-';
-  const getProvinceName = (id: string) => provinces.find((p) => p.id === id)?.name || '-';
+  const getOrgTypeName = useCallback(
+    (id: string) => organizationTypes.find((t) => t.id === id)?.name || '-',
+    [organizationTypes],
+  );
+  const getProvinceName = useCallback(
+    (id: string) => provinces.find((p) => p.id === id)?.name || '-',
+    [provinces],
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        getOrgTypeName(item.organizationTypeId).toLowerCase().includes(q) ||
+        getProvinceName(item.provinceId).toLowerCase().includes(q) ||
+        (item.phone || '').toLowerCase().includes(q) ||
+        (item.website || '').toLowerCase().includes(q),
+    );
+  }, [items, searchQuery, getOrgTypeName, getProvinceName]);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">مدیریت سازمان‌ها</h1>
+      {/* Page Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900">
+              مدیریت سازمان‌ها
+            </h1>
+            <Badge variant="secondary" className="tabular-nums">
+              {items.length} سازمان
+            </Badge>
+          </div>
+          <p className="mt-1 text-[13px] text-slate-500">
+            بانک اطلاعاتی شرکت‌ها، نهادها و مشتریان حقوقی
+          </p>
+        </div>
         <div className="flex items-center gap-2">
-          <Button size="sm" onClick={loadItems} disabled={loading}>
-            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+          <Button size="sm" variant="outline" onClick={loadItems} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            بروزرسانی
           </Button>
           <Button onClick={handleAdd}>
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4" />
             افزودن سازمان
           </Button>
         </div>
       </div>
 
-      <div className="rounded-xl border bg-background">
+      {/* Filter Toolbar */}
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="relative w-full max-w-sm">
+          <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="جستجو بر اساس نام سازمان، استان، نوع یا تلفن..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pr-9"
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
         <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="hover:bg-transparent">
               <TableHead>نام سازمان</TableHead>
               <TableHead>نوع سازمان</TableHead>
               <TableHead>استان</TableHead>
               <TableHead>وب‌سایت</TableHead>
               <TableHead>تلفن</TableHead>
-              <TableHead className="w-24">عملیات</TableHead>
+              <TableHead className="w-24 text-left">عملیات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>{item.name}</TableCell>
-                <TableCell>{getOrgTypeName(item.organizationTypeId)}</TableCell>
-                <TableCell>{getProvinceName(item.provinceId)}</TableCell>
-                <TableCell>{item.website ?? '-'}</TableCell>
-                <TableCell>{item.phone ?? '-'}</TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleEdit(item)}
-                    >
-                      <Edit2 className="h-3 w-3" />
-                    </Button>
+            {loading && items.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="py-14 text-center">
+                  <div className="flex flex-col items-center gap-2 text-slate-400">
+                    <RefreshCw className="h-5 w-5 animate-spin text-indigo-500" />
+                    <span className="text-xs">در حال بارگذاری سازمان‌ها...</span>
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
-            {items.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                  داده‌ای یافت نشد
+            ) : filteredItems.length > 0 ? (
+              filteredItems.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                        <Building2 className="h-4 w-4" />
+                      </div>
+                      <span className="font-medium text-slate-900">{item.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{getOrgTypeName(item.organizationTypeId)}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="inline-flex items-center gap-1.5 text-slate-600">
+                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                      {getProvinceName(item.provinceId)}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    {item.website ? (
+                      <a
+                        href={item.website.startsWith('http') ? item.website : `https://${item.website}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        dir="ltr"
+                        className="inline-flex items-center gap-1.5 text-xs text-indigo-600 hover:underline"
+                      >
+                        <Globe className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate max-w-[180px]">{item.website}</span>
+                      </a>
+                    ) : (
+                      <span className="text-slate-400">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {item.phone ? (
+                      <span
+                        dir="ltr"
+                        className="inline-flex items-center gap-1.5 text-xs text-slate-700 tabular-nums"
+                      >
+                        <Phone className="h-3.5 w-3.5 text-slate-400" />
+                        {item.phone}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">-</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-left">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleEdit(item)}
+                        className="h-8 px-2.5 text-slate-600 hover:bg-indigo-50/70 hover:text-indigo-700"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        <span>ویرایش</span>
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="py-16 text-center">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                      <Inbox className="h-5 w-5" />
+                    </div>
+                    <p className="text-sm font-medium text-slate-800">
+                      سازمانی یافت نشد
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      برای شروع، اولین سازمان را به سیستم اضافه کنید.
+                    </p>
+                  </div>
                 </TableCell>
               </TableRow>
             )}
@@ -156,24 +280,33 @@ export default function Organizations() {
         </Table>
       </div>
 
+      {/* Create / Edit Organization Drawer */}
       <FormDrawer
         open={drawerOpen}
         onOpenChange={setDrawerOpen}
         title={editMode ? 'ویرایش سازمان' : 'افزودن سازمان جدید'}
+        description="مشخصات هویتی و اطلاعات تماس سازمان را وارد نمایید."
         width="lg"
       >
-        <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSave();
+          }}
+          className="space-y-5"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="name">نام سازمان</Label>
               <Input
                 id="name"
                 required
+                placeholder="مثلاً شرکت فناوران سپهر"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="organizationTypeId">نوع سازمان</Label>
               <Select
                 required
@@ -181,7 +314,7 @@ export default function Organizations() {
                 onValueChange={(value) => setFormData({ ...formData, organizationTypeId: value })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="انتخاب کنید" />
+                  <SelectValue placeholder="انتخاب نوع سازمان..." />
                 </SelectTrigger>
                 <SelectContent>
                   {organizationTypes.map((t) => (
@@ -192,7 +325,7 @@ export default function Organizations() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label htmlFor="provinceId">استان</Label>
               <Select
                 required
@@ -200,7 +333,7 @@ export default function Organizations() {
                 onValueChange={(value) => setFormData({ ...formData, provinceId: value })}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="انتخاب کنید" />
+                  <SelectValue placeholder="انتخاب استان..." />
                 </SelectTrigger>
                 <SelectContent>
                   {provinces.map((p) => (
@@ -211,40 +344,48 @@ export default function Organizations() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="website">وب‌سایت</Label>
-              <Input
-                id="website"
-                type="url"
-                value={formData.website || ''}
-                onChange={(e) => setFormData({ ...formData, website: e.target.value })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="phone">تلفن</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="phone">تلفن ثابت</Label>
               <Input
                 id="phone"
                 type="tel"
+                dir="ltr"
+                placeholder="021-88000000"
+                className="text-left tabular-nums"
                 value={formData.phone || ''}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               />
             </div>
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="address">آدرس</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="website">وب‌سایت</Label>
+              <Input
+                id="website"
+                type="url"
+                dir="ltr"
+                placeholder="https://example.com"
+                className="text-left"
+                value={formData.website || ''}
+                onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="address">نشانی دقیق</Label>
               <Input
                 id="address"
+                placeholder="آدرس کامل دفتر مرکزی سازمان..."
                 value={formData.address || ''}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-4">
+
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               لغو
             </Button>
             <Button type="submit">
-              <Save className="h-3 w-3 mr-2" />
-              {editMode ? 'ذخیره تغییرات' : 'افزودن'}
+              <Save className="h-3.5 w-3.5" />
+              {editMode ? 'ذخیره تغییرات' : 'افزودن سازمان'}
             </Button>
           </div>
         </form>

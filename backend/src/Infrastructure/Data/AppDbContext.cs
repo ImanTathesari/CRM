@@ -200,10 +200,23 @@ public class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<CRMContact>(entity =>
         {
             entity.HasIndex(c => c.CRMLeadId);
+            entity.HasIndex(c => c.ContactAt);
             entity.HasOne(c => c.CRMLead)
                 .WithMany(l => l.Contacts)
                 .HasForeignKey(c => c.CRMLeadId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.OrganizationAgent)
+                .WithMany()
+                .HasForeignKey(c => c.OrganizationAgentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.FollowUpResult)
+                .WithMany()
+                .HasForeignKey(c => c.FollowUpResultId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.User)
+                .WithMany()
+                .HasForeignKey(c => c.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasQueryFilter(c => !c.IsDeleted);
         });
 
@@ -212,6 +225,8 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             entity.HasIndex(f => f.CRMLeadId);
             entity.HasIndex(f => f.ScheduledAt);
+            entity.HasIndex(f => f.Status);
+            entity.HasIndex(f => f.AssignedUserId);
             entity.HasIndex(f => new { f.CRMLeadId, f.SequenceNumber }).IsUnique();
             entity.HasOne(f => f.CRMLead)
                 .WithMany(l => l.FollowUps)
@@ -221,6 +236,10 @@ public class AppDbContext : DbContext, IAppDbContext
                 .WithMany()
                 .HasForeignKey(f => f.FollowUpResultId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(f => f.AssignedUser)
+                .WithMany()
+                .HasForeignKey(f => f.AssignedUserId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasQueryFilter(f => !f.IsDeleted);
         });
 
