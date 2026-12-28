@@ -32,12 +32,46 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 
+function getErrorMessage(error: any, fallback: string): string {
+  const data = error?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (Array.isArray(data)) {
+    const messages = data.filter((item): item is string => typeof item === 'string');
+    return messages.length > 0 ? messages.join(' | ') : fallback;
+  }
+  if (typeof data === 'object') {
+    if (typeof data.error === 'string' && data.error.trim()) return data.error;
+    if (typeof data.message === 'string' && data.message.trim()) return data.message;
+    if (data.errors && typeof data.errors === 'object') {
+      const messages = Object.values(data.errors).flatMap((value) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : typeof value === 'string'
+            ? [value]
+            : [],
+      );
+      if (messages.length > 0) return messages.join(' | ');
+    }
+    if (
+      typeof data.title === 'string' &&
+      data.title.trim() &&
+      data.title !== 'One or more validation errors occurred.'
+    ) {
+      return data.title;
+    }
+  }
+  return fallback;
+}
+
 export default function OrganizationAgents() {
   const [items, setItems] = useState<OrganizationAgentDto[]>([]);
   const [organizations, setOrganizations] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState<{
     organizationId: string;
@@ -73,12 +107,14 @@ export default function OrganizationAgents() {
 
   const handleAdd = () => {
     setEditMode(false);
+    setEditingId(null);
     setFormData({ organizationId: '', fullName: '', isPrimary: false });
     setDrawerOpen(true);
   };
 
   const handleEdit = (item: OrganizationAgentDto) => {
     setEditMode(true);
+    setEditingId(item.id);
     setFormData({
       organizationId: item.organizationId,
       fullName: item.fullName,
@@ -91,12 +127,30 @@ export default function OrganizationAgents() {
   };
 
   const handleSave = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      toast.success(editMode ? 'نماینده با موفقیت به‌روزرسانی شد' : 'نماینده با موفقیت اضافه شد');
+      const payload = {
+        organizationId: formData.organizationId,
+        fullName: formData.fullName.trim(),
+        roleTitle: formData.roleTitle?.trim() || undefined,
+        mobile: formData.mobile?.trim() || undefined,
+        email: formData.email?.trim() || undefined,
+        isPrimary: formData.isPrimary,
+      };
+      if (editingId) {
+        await organizationAgentApi.update(editingId, { id: editingId, ...payload });
+        toast.success('نماینده با موفقیت به‌روزرسانی شد');
+      } else {
+        await organizationAgentApi.create(payload);
+        toast.success('نماینده با موفقیت اضافه شد');
+      }
       setDrawerOpen(false);
-      loadItems();
+      await loadItems();
     } catch (error: any) {
-      toast.error('خطا در ذخیره');
+      toast.error(getErrorMessage(error, 'خطا در ذخیره'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -370,7 +424,7 @@ export default function OrganizationAgents() {
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               لغو
             </Button>
-            <Button type="submit">
+            <Button type="submit" disabled={submitting}>
               <Save className="h-3.5 w-3.5" />
               {editMode ? 'ذخیره تغییرات' : 'افزودن نماینده'}
             </Button>

@@ -11,7 +11,7 @@ import type {
   CRMStatusDto, CreateCRMStatusRequest, UpdateCRMStatusRequest,
   OrganizationDto, CreateOrganizationRequest, UpdateOrganizationRequest,
   OrganizationAgentDto, CreateOrganizationAgentRequest, UpdateOrganizationAgentRequest,
-  UserDto,
+  UserDto, CreateUserRequest, UpdateUserRequest,
   CRMLeadDto, CreateCRMLeadRequest, UpdateCRMLeadRequest,
   CRMContactDto, CreateCRMContactRequest, UpdateCRMContactRequest,
   CRMFollowUpDto, CreateCRMFollowUpRequest, CompleteCRMFollowUpRequest, RescheduleCRMFollowUpRequest, UpdateCRMFollowUpRequest, CRMWorktableResponse,
@@ -50,6 +50,8 @@ export const organizationAgentApi = crud<OrganizationAgentDto, CreateOrganizatio
 export const userApi = {
   list: () => api.get<UserDto[]>('/users'),
   get: (id: string) => api.get<UserDto>(`/users/${id}`),
+  create: (data: CreateUserRequest) => api.post<UserDto>('/users', data),
+  update: (id: string, data: UpdateUserRequest) => api.put<UserDto>(`/users/${id}`, data),
 };
 
 // CRM Leads API

@@ -40,6 +40,38 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 
+function getErrorMessage(error: any, fallback: string): string {
+  const data = error?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (Array.isArray(data)) {
+    const messages = data.filter((item): item is string => typeof item === 'string');
+    return messages.length > 0 ? messages.join(' | ') : fallback;
+  }
+  if (typeof data === 'object') {
+    if (typeof data.error === 'string' && data.error.trim()) return data.error;
+    if (typeof data.message === 'string' && data.message.trim()) return data.message;
+    if (data.errors && typeof data.errors === 'object') {
+      const messages = Object.values(data.errors).flatMap((value) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : typeof value === 'string'
+            ? [value]
+            : [],
+      );
+      if (messages.length > 0) return messages.join(' | ');
+    }
+    if (
+      typeof data.title === 'string' &&
+      data.title.trim() &&
+      data.title !== 'One or more validation errors occurred.'
+    ) {
+      return data.title;
+    }
+  }
+  return fallback;
+}
+
 const TEMPERATURE_LABELS: Record<string, string> = {
   Cold: 'سرد',
   Warm: 'گرم',
@@ -69,12 +101,14 @@ export default function CRMLeads() {
   const [leadSources, setLeadSources] = useState<Option[]>([]);
   const [statuses, setStatuses] = useState<{ id: string; name: string; color: string }[]>([]);
   const [users, setUsers] = useState<{ id: string; username: string }[]>([]);
-  const [agents, setAgents] = useState<Option[]>([]);
+  const [agents, setAgents] = useState<(Option & { organizationId: string })[]>([]);
   const [softwares, setSoftwares] = useState<Option[]>([]);
   const [lossReasons, setLossReasons] = useState<Option[]>([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [temperatureFilter, setTemperatureFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -127,7 +161,13 @@ export default function CRMLeads() {
       setLeadSources(sources.data.map((s: any) => ({ id: s.id, name: s.name })));
       setStatuses(stats.data.map((s: any) => ({ id: s.id, name: s.name, color: s.color })));
       setUsers(usersRes.data);
-      setAgents(agentsRes.data.map((a: any) => ({ id: a.id, name: a.fullName })));
+      setAgents(
+        agentsRes.data.map((a: any) => ({
+          id: a.id,
+          name: a.fullName,
+          organizationId: a.organizationId,
+        })),
+      );
       setSoftwares(softwaresRes.data.map((s: any) => ({ id: s.id, name: s.name })));
       setLossReasons(lossRes.data.map((l: any) => ({ id: l.id, name: l.name })));
     });
@@ -135,6 +175,7 @@ export default function CRMLeads() {
 
   const handleAdd = () => {
     setEditMode(false);
+    setEditingId(null);
     setFormData({
       code: '',
       organizationId: '',
@@ -148,6 +189,7 @@ export default function CRMLeads() {
 
   const handleEdit = (item: CRMLeadDto) => {
     setEditMode(true);
+    setEditingId(item.id);
     setFormData({
       code: item.code,
       organizationId: item.organizationId,
@@ -166,14 +208,49 @@ export default function CRMLeads() {
   };
 
   const handleSave = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      toast.success(editMode ? 'سرنخ با موفقیت به‌روزرسانی شد' : 'سرنخ با موفقیت اضافه شد');
+      const basePayload = {
+        code: formData.code.trim() || undefined,
+        organizationId: formData.organizationId,
+        agentId: formData.agentId || undefined,
+        leadSourceId: formData.leadSourceId,
+        temperature: formData.temperature,
+        expertCount: formData.expertCount,
+        dataVolume: formData.dataVolume?.trim() || undefined,
+        currentSoftwareId: formData.currentSoftwareId || undefined,
+        assignedUserId: formData.assignedUserId || undefined,
+        lossReasonId: formData.lossReasonId || undefined,
+        statusDescription: formData.statusDescription?.trim() || undefined,
+      };
+      if (editingId) {
+        await crmLeadApi.update(editingId, {
+          id: editingId,
+          ...basePayload,
+          statusId: formData.statusId,
+        });
+        toast.success('سرنخ با موفقیت به‌روزرسانی شد');
+      } else {
+        await crmLeadApi.create({
+          ...basePayload,
+          statusId: formData.statusId || undefined,
+        });
+        toast.success('سرنخ با موفقیت اضافه شد');
+      }
       setDrawerOpen(false);
-      loadItems();
+      await loadItems();
     } catch (error: any) {
-      toast.error('خطا در ذخیره');
+      toast.error(getErrorMessage(error, 'خطا در ذخیره'));
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  const filteredAgents = useMemo(
+    () => agents.filter((a) => a.organizationId === formData.organizationId),
+    [agents, formData.organizationId],
+  );
 
   const getName = useCallback(
     (list: Option[], id: string | undefined) =>
@@ -448,7 +525,20 @@ export default function CRMLeads() {
                 <Select
                   required
                   value={formData.organizationId}
-                  onValueChange={(value) => setFormData({ ...formData, organizationId: value })}
+                  onValueChange={(value) =>
+                    setFormData((prev) => {
+                      const stillValid = prev.agentId
+                        ? agents.some(
+                            (a) => a.id === prev.agentId && a.organizationId === value,
+                          )
+                        : false;
+                      return {
+                        ...prev,
+                        organizationId: value,
+                        agentId: stillValid ? prev.agentId : undefined,
+                      };
+                    })
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="انتخاب سازمان..." />
@@ -472,7 +562,7 @@ export default function CRMLeads() {
                     <SelectValue placeholder="انتخاب نماینده..." />
                   </SelectTrigger>
                   <SelectContent>
-                    {agents.map((a) => (
+                    {filteredAgents.map((a) => (
                       <SelectItem key={a.id} value={a.id}>
                         {a.name}
                       </SelectItem>
@@ -651,7 +741,7 @@ export default function CRMLeads() {
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               لغو
             </Button>
-            <Button type="submit">
+            <Button type="submit" disabled={submitting}>
               <Save className="h-3.5 w-3.5" />
               {editMode ? 'ذخیره تغییرات' : 'افزودن سرنخ'}
             </Button>

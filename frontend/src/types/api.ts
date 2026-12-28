@@ -210,6 +210,22 @@ export interface UserDto {
   departmentId?: string;
   isActive: boolean;
 }
+export interface CreateUserRequest {
+  username: string;
+  email: string;
+  password: string;
+  role: string;
+  departmentId?: string;
+  isActive: boolean;
+}
+export interface UpdateUserRequest extends BaseDto {
+  username: string;
+  email: string;
+  password?: string;
+  role: string;
+  departmentId?: string;
+  isActive: boolean;
+}
 
 // CRM Lead
 export type LeadTemperature = 'Cold' | 'Warm' | 'Hot';
@@ -237,7 +253,7 @@ export interface CRMLeadDto extends BaseDto {
   statusDescription?: string;
 }
 export interface CreateCRMLeadRequest {
-  code: string;
+  code?: string;
   organizationId: string;
   agentId?: string;
   leadSourceId: string;
@@ -246,12 +262,12 @@ export interface CreateCRMLeadRequest {
   dataVolume?: string;
   currentSoftwareId?: string;
   assignedUserId?: string;
-  statusId: string;
+  statusId?: string;
   lossReasonId?: string;
   statusDescription?: string;
 }
 export interface UpdateCRMLeadRequest extends BaseDto {
-  code: string;
+  code?: string;
   organizationId: string;
   agentId?: string;
   leadSourceId: string;

@@ -25,6 +25,38 @@ import { Plus, Save, RefreshCw, Edit2, Search, Inbox } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
+function getErrorMessage(error: any, fallback: string): string {
+  const data = error?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (Array.isArray(data)) {
+    const messages = data.filter((item): item is string => typeof item === 'string');
+    return messages.length > 0 ? messages.join(' | ') : fallback;
+  }
+  if (typeof data === 'object') {
+    if (typeof data.error === 'string' && data.error.trim()) return data.error;
+    if (typeof data.message === 'string' && data.message.trim()) return data.message;
+    if (data.errors && typeof data.errors === 'object') {
+      const messages = Object.values(data.errors).flatMap((value) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : typeof value === 'string'
+            ? [value]
+            : [],
+      );
+      if (messages.length > 0) return messages.join(' | ');
+    }
+    if (
+      typeof data.title === 'string' &&
+      data.title.trim() &&
+      data.title !== 'One or more validation errors occurred.'
+    ) {
+      return data.title;
+    }
+  }
+  return fallback;
+}
+
 type BaseDataType =
   | 'provinces'
   | 'departments'
@@ -115,6 +147,7 @@ export default function BaseData() {
   const [items, setItems] = useState<BaseDataItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingItem, setEditingItem] = useState<BaseDataItem | null>(null);
   const [formState, setFormState] = useState({
@@ -126,6 +159,7 @@ export default function BaseData() {
   });
 
   const api = BASE_DATA_APIS[activeType];
+  const editingId = editingItem?.id ?? null;
 
   const loadItems = useCallback(async () => {
     setLoading(true);
@@ -175,9 +209,43 @@ export default function BaseData() {
   };
 
   const handleSave = async () => {
-    toast.success('با موفقیت ذخیره شد');
-    setDrawerOpen(false);
-    loadItems();
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const name = formState.name.trim();
+      const code = formState.code.trim();
+      const description = formState.description.trim();
+
+      let payload: Record<string, unknown>;
+      if (activeType === 'provinces') {
+        payload = { name, code };
+      } else if (activeType === 'permissions') {
+        payload = { name, code, ...(description ? { description } : {}) };
+      } else if (activeType === 'crm-statuses') {
+        payload = {
+          name,
+          ...(description ? { description } : {}),
+          color: formState.color,
+          sortOrder: formState.sortOrder,
+        };
+      } else {
+        payload = { name, ...(description ? { description } : {}) };
+      }
+
+      if (editingId) {
+        await api.update(editingId, { id: editingId, ...payload });
+        toast.success('با موفقیت به‌روزرسانی شد');
+      } else {
+        await api.create(payload);
+        toast.success('با موفقیت ذخیره شد');
+      }
+      setDrawerOpen(false);
+      await loadItems();
+    } catch (error: any) {
+      toast.error(getErrorMessage(error, 'خطا در ذخیره'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const config = TAB_CONFIGS[activeType];
@@ -460,7 +528,7 @@ export default function BaseData() {
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               لغو
             </Button>
-            <Button type="submit">
+            <Button type="submit" disabled={submitting}>
               <Save className="h-3.5 w-3.5" />
               ذخیره
             </Button>

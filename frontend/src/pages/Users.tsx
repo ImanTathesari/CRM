@@ -4,8 +4,8 @@ import {
   useCallback,
   useMemo,
 } from 'react';
-import { UserDto } from '@/types/api';
-import { userApi } from '@/services/api';
+import { UserDto, CreateUserRequest, UpdateUserRequest } from '@/types/api';
+import { userApi, departmentApi } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -30,6 +30,38 @@ import {
 } from '@/components/ui/select';
 import { toast } from 'sonner';
 
+function getErrorMessage(error: any, fallback: string): string {
+  const data = error?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === 'string') return data;
+  if (Array.isArray(data)) {
+    const messages = data.filter((item): item is string => typeof item === 'string');
+    return messages.length > 0 ? messages.join(' | ') : fallback;
+  }
+  if (typeof data === 'object') {
+    if (typeof data.error === 'string' && data.error.trim()) return data.error;
+    if (typeof data.message === 'string' && data.message.trim()) return data.message;
+    if (data.errors && typeof data.errors === 'object') {
+      const messages = Object.values(data.errors).flatMap((value) =>
+        Array.isArray(value)
+          ? value.filter((item): item is string => typeof item === 'string')
+          : typeof value === 'string'
+            ? [value]
+            : [],
+      );
+      if (messages.length > 0) return messages.join(' | ');
+    }
+    if (
+      typeof data.title === 'string' &&
+      data.title.trim() &&
+      data.title !== 'One or more validation errors occurred.'
+    ) {
+      return data.title;
+    }
+  }
+  return fallback;
+}
+
 const ROLE_LABELS: Record<string, string> = {
   Admin: 'مدیر کل',
   Manager: 'مدیر فروش',
@@ -44,19 +76,24 @@ const ROLE_BADGE_VARIANTS: Record<string, 'default' | 'info' | 'secondary'> = {
 
 export default function Users() {
   const [items, setItems] = useState<UserDto[]>([]);
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState<{
     username: string;
     email: string;
+    password: string;
     role: string;
     departmentId?: string;
     isActive: boolean;
   }>({
     username: '',
     email: '',
+    password: '',
     role: 'User',
     isActive: true,
   });
@@ -75,19 +112,28 @@ export default function Users() {
 
   useEffect(() => {
     loadItems();
+    departmentApi
+      .list()
+      .then((res) => {
+        setDepartments(res.data.map((d: any) => ({ id: d.id, name: d.name })));
+      })
+      .catch(() => {});
   }, [loadItems]);
 
   const handleAdd = () => {
     setEditMode(false);
-    setFormData({ username: '', email: '', role: 'User', isActive: true });
+    setEditingId(null);
+    setFormData({ username: '', email: '', password: '', role: 'User', isActive: true });
     setDrawerOpen(true);
   };
 
   const handleEdit = (item: UserDto) => {
     setEditMode(true);
+    setEditingId(item.id);
     setFormData({
       username: item.username,
       email: item.email,
+      password: '',
       role: item.role,
       departmentId: item.departmentId,
       isActive: item.isActive,
@@ -96,12 +142,39 @@ export default function Users() {
   };
 
   const handleSave = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
-      toast.success(editMode ? 'کاربر با موفقیت به‌روزرسانی شد' : 'کاربر با موفقیت اضافه شد');
+      if (editingId) {
+        const payload: UpdateUserRequest = {
+          id: editingId,
+          username: formData.username.trim(),
+          email: formData.email.trim(),
+          role: formData.role,
+          departmentId: formData.departmentId || undefined,
+          isActive: formData.isActive,
+          ...(formData.password ? { password: formData.password } : {}),
+        };
+        await userApi.update(editingId, payload);
+        toast.success('کاربر با موفقیت به‌روزرسانی شد');
+      } else {
+        const payload: CreateUserRequest = {
+          username: formData.username.trim(),
+          email: formData.email.trim(),
+          password: formData.password,
+          role: formData.role,
+          departmentId: formData.departmentId || undefined,
+          isActive: formData.isActive,
+        };
+        await userApi.create(payload);
+        toast.success('کاربر با موفقیت اضافه شد');
+      }
       setDrawerOpen(false);
-      loadItems();
+      await loadItems();
     } catch (error: any) {
-      toast.error('خطا در ذخیره');
+      toast.error(getErrorMessage(error, 'خطا در ذخیره'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -307,6 +380,39 @@ export default function Users() {
               />
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="password">رمز عبور</Label>
+              <Input
+                id="password"
+                type="password"
+                dir="ltr"
+                required={!editMode}
+                placeholder={editMode ? 'برای عدم تغییر خالی بگذارید' : '••••••••'}
+                className="text-left"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="departmentId">واحد سازمانی</Label>
+              <Select
+                value={formData.departmentId || ''}
+                onValueChange={(value) =>
+                  setFormData({ ...formData, departmentId: value || undefined })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="انتخاب واحد سازمانی..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {departments.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      {d.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="role">نقش</Label>
               <Select
                 value={formData.role}
@@ -343,7 +449,7 @@ export default function Users() {
             <Button type="button" variant="outline" onClick={() => setDrawerOpen(false)}>
               لغو
             </Button>
-            <Button type="submit">
+            <Button type="submit" disabled={submitting}>
               <Save className="h-3.5 w-3.5" />
               {editMode ? 'ذخیره تغییرات' : 'افزودن کاربر'}
             </Button>
