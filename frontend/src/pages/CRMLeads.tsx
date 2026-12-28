@@ -319,18 +319,18 @@ export default function CRMLeads() {
       {/* Compact Summary Strip + Filter Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative min-w-0 flex-1 min-w-[220px] max-w-sm">
             <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <Input
               placeholder="جستجو بر اساس کد، سازمان، منبع یا کارشناس..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pr-9"
+              className="w-full min-w-0 pr-9"
             />
           </div>
-          <div className="w-[155px]">
+          <div className="min-w-0 w-[155px]">
             <Select value={temperatureFilter} onValueChange={setTemperatureFilter}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0">
                 <SelectValue placeholder="دمای سرنخ" />
               </SelectTrigger>
               <SelectContent>
@@ -341,9 +341,9 @@ export default function CRMLeads() {
               </SelectContent>
             </Select>
           </div>
-          <div className="w-[175px]">
+          <div className="min-w-0 w-[175px]">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0">
                 <SelectValue placeholder="وضعیت" />
               </SelectTrigger>
               <SelectContent>

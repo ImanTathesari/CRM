@@ -8,6 +8,7 @@ import {
   Calendar,
   Presentation,
   Database,
+  BarChart3,
   PanelRightClose,
   PanelRightOpen,
   Layers,
@@ -19,6 +20,7 @@ const workspaceNavItems = [
   { href: '/crm-worktable', label: 'کارتابل پیگیری', icon: Calendar },
   { href: '/crm-leads', label: 'سرنخ‌ها', icon: Target },
   { href: '/crm-demo-meetings', label: 'جلسات دمو', icon: Presentation },
+  { href: '/reports', label: 'گزارش‌ها', icon: BarChart3 },
   { href: '/organizations', label: 'سازمان‌ها', icon: Building2 },
   { href: '/organization-agents', label: 'نمایندگان سازمان', icon: Contact },
 ];

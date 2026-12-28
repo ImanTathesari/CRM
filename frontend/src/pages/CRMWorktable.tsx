@@ -201,18 +201,18 @@ export default function CRMWorktable() {
 
           {/* Compact Filter Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[220px] sm:w-64 sm:flex-none">
+            <div className="relative min-w-0 flex-1 min-w-[220px] sm:w-64 sm:flex-none">
               <Search className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <Input
                 placeholder="جستجو در سازمان، کد سرنخ یا توضیحات..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pr-9"
+                className="w-full min-w-0 pr-9"
               />
             </div>
-            <div className="w-[170px]">
+            <div className="min-w-0 w-[170px]">
               <Select value={assignedUserId} onValueChange={setAssignedUserId}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue placeholder="کارشناس" />
                 </SelectTrigger>
                 <SelectContent>
@@ -225,9 +225,9 @@ export default function CRMWorktable() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="w-[170px]">
+            <div className="min-w-0 w-[170px]">
               <Select value={departmentId} onValueChange={setDepartmentId}>
-                <SelectTrigger>
+                <SelectTrigger className="w-full min-w-0">
                   <SelectValue placeholder="واحد سازمانی" />
                 </SelectTrigger>
                 <SelectContent>

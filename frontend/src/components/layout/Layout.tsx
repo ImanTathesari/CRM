@@ -12,13 +12,13 @@ export function Layout() {
       <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((prev) => !prev)} />
       <div
         className={cn(
-          'flex min-h-screen flex-col transition-all duration-200 ease-in-out',
+          'flex min-h-screen min-w-0 flex-col transition-all duration-200 ease-in-out',
           collapsed ? 'mr-[72px]' : 'mr-64',
         )}
       >
         <Header />
-        <main className="flex-1 p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1400px]">
+        <main className="flex-1 min-w-0 p-6 lg:p-8">
+          <div className="mx-auto w-full min-w-0 max-w-[1400px]">
             <Outlet />
           </div>
         </main>

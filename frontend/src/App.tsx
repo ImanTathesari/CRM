@@ -10,6 +10,7 @@ import CRMLeads from '@/pages/CRMLeads';
 import CRMLeadDetail from '@/pages/CRMLeadDetail';
 import CRMWorktable from '@/pages/CRMWorktable';
 import CRMDemoMeetings from '@/pages/CRMDemoMeetings';
+import Reports from '@/pages/Reports';
 import { useAuth } from '@/contexts/AuthContext';
 
 export function App() {
@@ -36,6 +37,7 @@ export function App() {
             <Route path="crm-leads/:id" element={<CRMLeadDetail />} />
             <Route path="crm-worktable" element={<CRMWorktable />} />
             <Route path="crm-demo-meetings" element={<CRMDemoMeetings />} />
+            <Route path="reports" element={<Reports />} />
           </Route>
           <Route path="/login" element={<Navigate to="/dashboard" replace />} />
         </>

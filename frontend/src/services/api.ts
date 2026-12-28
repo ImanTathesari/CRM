@@ -1,5 +1,6 @@
 import api from '@/lib/api';
 import type {
+  PagedResult,
   ProvinceDto, CreateProvinceRequest, UpdateProvinceRequest,
   DepartmentDto, CreateDepartmentRequest, UpdateDepartmentRequest,
   PermissionDto, CreatePermissionRequest, UpdatePermissionRequest,
@@ -18,6 +19,12 @@ import type {
   CRMDemoMeetingDto, CreateCRMDemoMeetingRequest, UpdateCRMDemoMeetingRequest, RecordCRMDemoMeetingResultRequest, RescheduleCRMDemoMeetingRequest, CancelCRMDemoMeetingRequest, DemoMeetingStatus,
   CRMLeadAssignmentDto, CreateCRMLeadAssignmentRequest,
   CRMStatusHistoryDto,
+  // Reports (Phase 5)
+  MarketingReportRowDto, MarketingReportQueryRequest,
+  CallFollowUpRowDto, CallFollowUpReportQueryRequest,
+  EmployeePerformanceRowDto, EmployeePerformanceQueryRequest,
+  CustomerStatusRowDto, CustomerStatusReportQueryRequest,
+  DemoMeetingRowDto, DemoMeetingReportQueryRequest,
 } from '@/types/api';
 
 // Generic CRUD helper
@@ -171,4 +178,79 @@ export const crmLeadAssignmentApi = {
 export const crmStatusHistoryApi = {
   list: (leadId?: string) => api.get<CRMStatusHistoryDto[]>(leadId ? `/crm-status-history?leadId=${leadId}` : '/crm-status-history'),
   get: (id: string) => api.get<CRMStatusHistoryDto>(`/crm-status-history/${id}`),
+};
+
+// ------------------------------------------------------------------
+// Reports (Phase 5)
+// ------------------------------------------------------------------
+
+function buildParams(params: Record<string, unknown>): URLSearchParams {
+  const searchParams = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    searchParams.append(key, String(value));
+  }
+  return searchParams;
+}
+
+/** Authenticated Excel export: JWT via axios, blob response, Content-Disposition filename, browser download. */
+async function exportReportBlob(
+  path: string,
+  params: Record<string, unknown>,
+  fallbackName: string,
+): Promise<void> {
+  const qs = buildParams(params).toString();
+  const url = qs ? `${path}?${qs}` : path;
+  const response = await api.get(url, { responseType: 'blob' });
+
+  const disposition = response.headers['content-disposition'] as string | undefined;
+  let filename = fallbackName;
+  const match = disposition?.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+  if (match?.[1]) {
+    filename = match[1].replace(/['"]/g, '');
+  }
+
+  const blob = new Blob([response.data as BlobPart], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const downloadUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = downloadUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(downloadUrl);
+}
+
+export const reportsApi = {
+  // 1. Marketing
+  listMarketing: (params: MarketingReportQueryRequest) =>
+    api.get<PagedResult<MarketingReportRowDto>>(`/reports/marketing?${buildParams(params as Record<string, unknown>).toString()}`),
+  exportMarketing: (params: MarketingReportQueryRequest) =>
+    exportReportBlob('/reports/marketing/excel', params as Record<string, unknown>, 'marketing-report.xlsx'),
+
+  // 2. Calls & Follow-ups
+  listCalls: (params: CallFollowUpReportQueryRequest) =>
+    api.get<PagedResult<CallFollowUpRowDto>>(`/reports/calls?${buildParams(params as Record<string, unknown>).toString()}`),
+  exportCalls: (params: CallFollowUpReportQueryRequest) =>
+    exportReportBlob('/reports/calls/excel', params as Record<string, unknown>, 'calls-followups-report.xlsx'),
+
+  // 3. Employee performance
+  listPerformance: (params: EmployeePerformanceQueryRequest) =>
+    api.get<PagedResult<EmployeePerformanceRowDto>>(`/reports/performance?${buildParams(params as Record<string, unknown>).toString()}`),
+  exportPerformance: (params: EmployeePerformanceQueryRequest) =>
+    exportReportBlob('/reports/performance/excel', params as Record<string, unknown>, 'employee-performance-report.xlsx'),
+
+  // 4. Customer status & loss reasons
+  listStatus: (params: CustomerStatusReportQueryRequest) =>
+    api.get<PagedResult<CustomerStatusRowDto>>(`/reports/status?${buildParams(params as Record<string, unknown>).toString()}`),
+  exportStatus: (params: CustomerStatusReportQueryRequest) =>
+    exportReportBlob('/reports/status/excel', params as Record<string, unknown>, 'customer-status-report.xlsx'),
+
+  // 5. Demo meetings
+  listDemoMeetings: (params: DemoMeetingReportQueryRequest) =>
+    api.get<PagedResult<DemoMeetingRowDto>>(`/reports/demo-meetings?${buildParams(params as Record<string, unknown>).toString()}`),
+  exportDemoMeetings: (params: DemoMeetingReportQueryRequest) =>
+    exportReportBlob('/reports/demo-meetings/excel', params as Record<string, unknown>, 'demo-meetings-report.xlsx'),
 };

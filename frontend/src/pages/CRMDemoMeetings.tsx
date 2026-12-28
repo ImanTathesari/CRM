@@ -842,9 +842,9 @@ export default function CRMDemoMeetings() {
               className="pr-9"
             />
           </div>
-          <div className="w-[180px]">
+          <div className="min-w-0 w-[180px]">
             <Select value={presenterUserId} onValueChange={setPresenterUserId}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0">
                 <SelectValue placeholder="ارائه‌دهنده" />
               </SelectTrigger>
               <SelectContent>
@@ -857,9 +857,9 @@ export default function CRMDemoMeetings() {
               </SelectContent>
             </Select>
           </div>
-          <div className="w-[175px]">
+          <div className="min-w-0 w-[175px]">
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger>
+              <SelectTrigger className="w-full min-w-0">
                 <SelectValue placeholder="وضعیت" />
               </SelectTrigger>
               <SelectContent>
@@ -874,28 +874,28 @@ export default function CRMDemoMeetings() {
           </div>
 
           {view === 'list' && (
-            <>
-              <div className="flex items-center gap-1.5">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">از تاریخ</span>
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="whitespace-nowrap text-[11px] text-slate-500 shrink-0">از تاریخ</span>
                 <Input
                   type="date"
                   dir="ltr"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="w-[140px] tabular-nums"
+                  className="w-[150px] shrink-0 min-w-0 tabular-nums"
                 />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="whitespace-nowrap text-[11px] text-slate-500">تا تاریخ</span>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="whitespace-nowrap text-[11px] text-slate-500 shrink-0">تا تاریخ</span>
                 <Input
                   type="date"
                   dir="ltr"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="w-[140px] tabular-nums"
+                  className="w-[150px] shrink-0 min-w-0 tabular-nums"
                 />
               </div>
-            </>
+            </div>
           )}
 
           {hasActiveFilters && (

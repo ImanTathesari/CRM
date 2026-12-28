@@ -506,3 +506,136 @@ export interface CRMStatusHistoryDto extends BaseDto {
   changedByUserName?: string;
   changedAt: string;
 }
+
+// ---------- Reports (Phase 5) ----------
+export interface ReportQueryRequest {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}
+
+// 1. Comprehensive marketing report (20 columns, one row per lead)
+export interface MarketingReportRowDto {
+  createdByUserName: string;
+  organizationName: string;
+  organizationTypeName: string;
+  website?: string;
+  provinceName: string;
+  address?: string;
+  phone?: string;
+  agentFullName: string;
+  expertCount: number;
+  dataVolume?: string;
+  currentSoftwareName: string;
+  assignedUserName: string;
+  firstContactAt?: string;
+  firstFollowUpAt?: string;
+  firstFollowUpResult: string;
+  secondFollowUpAt?: string;
+  secondFollowUpResult: string;
+  statusName: string;
+  demoMeetingAt?: string;
+  statusDescription?: string;
+}
+export interface MarketingReportQueryRequest extends ReportQueryRequest {
+  organizationName?: string;
+  organizationTypeId?: string;
+  provinceId?: string;
+  createdByUserId?: string;
+  assignedUserId?: string;
+  currentSoftwareId?: string;
+  statusId?: string;
+  leadSourceId?: string;
+  firstContactAtFrom?: string;
+  firstContactAtTo?: string;
+  followUpAtFrom?: string;
+  followUpAtTo?: string;
+  demoMeetingAtFrom?: string;
+  demoMeetingAtTo?: string;
+}
+
+// 2. Calls and follow-ups report
+export interface CallFollowUpRowDto {
+  customerName: string;
+  organizationTypeName: string;
+  activityType: string;
+  responsibleEmployee: string;
+  scheduledAt?: string;
+  completedAt?: string;
+  result: string;
+  completionStatus: string;
+  description?: string;
+  activityAt: string;
+}
+export interface CallFollowUpReportQueryRequest extends ReportQueryRequest {
+  customerName?: string;
+  userId?: string;
+  activityType?: string; // 'تماس' | 'پیگیری' | 'همه'
+  followUpResultId?: string;
+  activityAtFrom?: string;
+  activityAtTo?: string;
+}
+
+// 3. Employee performance report
+export interface EmployeePerformanceRowDto {
+  employeeName: string;
+  departmentName?: string;
+  customersUnderResponsibility: number;
+  callsCompleted: number;
+  followUpsCompleted: number;
+  followUpsOpen: number;
+  followUpsOverdue: number;
+  demoMeetings: number;
+  successfulCustomers: number;
+  unsuccessfulCustomers: number;
+  conversionRate: number;
+}
+export interface EmployeePerformanceQueryRequest extends ReportQueryRequest {
+  employeeName?: string;
+  departmentId?: string;
+}
+
+// 4. Customer status and loss reasons report
+export interface CustomerStatusRowDto {
+  customerName: string;
+  organizationTypeName: string;
+  provinceName: string;
+  leadSourceName: string;
+  specialist: string;
+  currentStatus: string;
+  failureReason?: string;
+  lastStatusChangeAt?: string;
+  description?: string;
+}
+export interface CustomerStatusReportQueryRequest extends ReportQueryRequest {
+  customerName?: string;
+  organizationTypeId?: string;
+  provinceId?: string;
+  leadSourceId?: string;
+  specialistId?: string;
+  statusId?: string;
+  lossReasonId?: string;
+  lastStatusChangeAtFrom?: string;
+  lastStatusChangeAtTo?: string;
+}
+
+// 5. Demo meetings report
+export interface DemoMeetingRowDto {
+  customerName: string;
+  representative: string;
+  meetingAt: string;
+  presenter: string;
+  meetingStatus: string;
+  meetingResult: string;
+  description?: string;
+}
+export interface DemoMeetingReportQueryRequest extends ReportQueryRequest {
+  customerName?: string;
+  representative?: string;
+  presenterUserId?: string;
+  status?: string; // Scheduled | Completed | NoShow | Cancelled
+  result?: string;
+  meetingAtFrom?: string;
+  meetingAtTo?: string;
+}
