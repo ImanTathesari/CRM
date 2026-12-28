@@ -1,5 +1,6 @@
 using CRM.Application.Features.Auth;
 using CRM.Application.Features.BaseData.Validators;
+using System.Text.Json.Serialization;
 using CRM.Application.Features.CRM.Validators;
 using CRM.Application.Features.Organizations.Validators;
 using CRM.Application.Interfaces;
@@ -64,7 +65,11 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
