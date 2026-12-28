@@ -639,3 +639,58 @@ export interface DemoMeetingReportQueryRequest extends ReportQueryRequest {
   meetingAtFrom?: string;
   meetingAtTo?: string;
 }
+
+// ---------- Dashboard (Phase 6) ----------
+export interface DashboardQueryRequest {
+  from?: string;
+  to?: string;
+  assignedUserId?: string;
+  departmentId?: string;
+  organizationTypeId?: string;
+  provinceId?: string;
+}
+
+export interface DashboardStatsDto {
+  totalActiveCustomers: number;
+  newCustomersInRange: number;
+  todaysFollowUps: number;
+  overdueFollowUps: number;
+  demoMeetingsInRange: number;
+  conversionRate: number;
+}
+
+export interface StatusDistributionDto {
+  statusName: string;
+  color: string;
+  count: number;
+}
+
+export interface ActivityTrendDto {
+  date: string;
+  newCustomers: number;
+  calls: number;
+  followUps: number;
+}
+
+export interface AgentPerformanceDto {
+  userId: string;
+  userName: string;
+  departmentName?: string;
+  leadsCount: number;
+  successfulCount: number;
+  conversionRate: number;
+}
+
+export interface DistributionItemDto {
+  name: string;
+  count: number;
+}
+
+export interface DashboardDto {
+  stats: DashboardStatsDto;
+  statusDistribution: StatusDistributionDto[];
+  activityTrend: ActivityTrendDto[];
+  agentPerformance: AgentPerformanceDto[];
+  lossReasonDistribution: DistributionItemDto[];
+  provinceDistribution: DistributionItemDto[];
+}

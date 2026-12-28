@@ -25,6 +25,8 @@ import type {
   EmployeePerformanceRowDto, EmployeePerformanceQueryRequest,
   CustomerStatusRowDto, CustomerStatusReportQueryRequest,
   DemoMeetingRowDto, DemoMeetingReportQueryRequest,
+  // Dashboard (Phase 6)
+  DashboardDto, DashboardQueryRequest,
 } from '@/types/api';
 
 // Generic CRUD helper
@@ -253,4 +255,13 @@ export const reportsApi = {
     api.get<PagedResult<DemoMeetingRowDto>>(`/reports/demo-meetings?${buildParams(params as Record<string, unknown>).toString()}`),
   exportDemoMeetings: (params: DemoMeetingReportQueryRequest) =>
     exportReportBlob('/reports/demo-meetings/excel', params as Record<string, unknown>, 'demo-meetings-report.xlsx'),
+};
+
+// ------------------------------------------------------------------
+// Dashboard (Phase 6)
+// ------------------------------------------------------------------
+
+export const dashboardApi = {
+  get: (params?: DashboardQueryRequest) =>
+    api.get<DashboardDto>(`/dashboard?${buildParams(params as Record<string, unknown>).toString()}`),
 };
