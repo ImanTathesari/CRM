@@ -7,9 +7,13 @@ public class CreateCRMLeadAssignmentValidator : AbstractValidator<CreateCRMLeadA
 {
     public CreateCRMLeadAssignmentValidator()
     {
-        RuleFor(x => x.CRMLeadId).NotEqual(Guid.Empty);
-        RuleFor(x => x.FromUserId).NotEqual(x => x.ToUserId)
-            .WithMessage("From and To users must be different.");
+        RuleFor(x => x.CRMLeadId).NotEqual(Guid.Empty).WithMessage("انتخاب مشتری الزامی است.");
+        RuleFor(x => x.ToUserId).NotEqual(Guid.Empty).WithMessage("انتخاب کارشناس جدید الزامی است.");
+        RuleFor(x => x.FromUserId)
+            .NotEqual(x => x.ToUserId)
+            .When(x => x.FromUserId != Guid.Empty)
+            .WithMessage("ارجاع به همان کارشناس فعلی مجاز نیست.");
+        RuleFor(x => x.Reason).MaximumLength(1000);
     }
 }
 
@@ -19,7 +23,11 @@ public class UpdateCRMLeadAssignmentValidator : AbstractValidator<UpdateCRMLeadA
     {
         RuleFor(x => x.Id).NotEqual(Guid.Empty);
         RuleFor(x => x.CRMLeadId).NotEqual(Guid.Empty);
-        RuleFor(x => x.FromUserId).NotEqual(x => x.ToUserId)
-            .WithMessage("From and To users must be different.");
+        RuleFor(x => x.ToUserId).NotEqual(Guid.Empty);
+        RuleFor(x => x.FromUserId)
+            .NotEqual(x => x.ToUserId)
+            .When(x => x.FromUserId != Guid.Empty)
+            .WithMessage("ارجاع به همان کارشناس فعلی مجاز نیست.");
+        RuleFor(x => x.Reason).MaximumLength(1000);
     }
 }

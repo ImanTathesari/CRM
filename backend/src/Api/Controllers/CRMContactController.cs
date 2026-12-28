@@ -1,3 +1,5 @@
+using CRM.Api.Projections;
+using CRM.Api.Security;
 using CRM.Application.Features.CRM.Dtos;
 using CRM.Application.Interfaces;
 using CRM.Domain.Entities;
@@ -28,70 +30,47 @@ public class CRMContactController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll([FromQuery] Guid? leadId)
+    public async Task<IActionResult> GetAll([FromQuery] Guid? leadId, CancellationToken ct)
     {
+        if (leadId.HasValue && leadId != Guid.Empty)
+        {
+            var access = await _db.EnsureLeadAccessAsync(User, leadId.Value, ct);
+            if (access != null) return access;
+        }
+
+        var accessibleLeadIds = await _db.GetAccessibleLeadIdsAsync(User, ct);
         var query = _db.CRMContacts
-            .Include(c => c.OrganizationAgent)
-            .Include(c => c.FollowUpResult)
-            .Include(c => c.User)
-            .AsQueryable();
+            .AsNoTracking()
+            .Where(c => accessibleLeadIds.Contains(c.CRMLeadId));
 
         if (leadId.HasValue && leadId != Guid.Empty)
         {
-            query = query.Where(c => c.CRMLeadId == leadId);
+            query = query.Where(c => c.CRMLeadId == leadId.Value);
         }
 
         var items = await query
             .OrderByDescending(c => c.ContactAt)
-            .Select(c => new CRMContactDto
-            {
-                Id = c.Id,
-                CreatedAt = c.CreatedAt,
-                CRMLeadId = c.CRMLeadId,
-                OrganizationAgentId = c.OrganizationAgentId,
-                OrganizationAgentName = c.OrganizationAgent != null ? c.OrganizationAgent.FullName : string.Empty,
-                OrganizationAgentMobile = c.OrganizationAgent != null ? c.OrganizationAgent.Mobile : null,
-                OrganizationAgentRoleTitle = c.OrganizationAgent != null ? c.OrganizationAgent.RoleTitle : null,
-                ContactAt = c.ContactAt,
-                FollowUpResultId = c.FollowUpResultId,
-                FollowUpResultName = c.FollowUpResult != null ? c.FollowUpResult.Name : string.Empty,
-                Notes = c.Notes,
-                UserId = c.UserId,
-                UserName = c.User != null ? c.User.Username : string.Empty
-            })
-            .ToListAsync();
+            .ThenByDescending(c => c.Id)
+            .ToDto()
+            .ToListAsync(ct);
 
         return Ok(items);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(Guid id)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
     {
-        var c = await _db.CRMContacts
-            .Include(c => c.OrganizationAgent)
-            .Include(c => c.FollowUpResult)
-            .Include(c => c.User)
+        var item = await _db.CRMContacts
+            .AsNoTracking()
             .Where(x => x.Id == id)
-            .Select(c => new CRMContactDto
-            {
-                Id = c.Id,
-                CreatedAt = c.CreatedAt,
-                CRMLeadId = c.CRMLeadId,
-                OrganizationAgentId = c.OrganizationAgentId,
-                OrganizationAgentName = c.OrganizationAgent != null ? c.OrganizationAgent.FullName : string.Empty,
-                OrganizationAgentMobile = c.OrganizationAgent != null ? c.OrganizationAgent.Mobile : null,
-                OrganizationAgentRoleTitle = c.OrganizationAgent != null ? c.OrganizationAgent.RoleTitle : null,
-                ContactAt = c.ContactAt,
-                FollowUpResultId = c.FollowUpResultId,
-                FollowUpResultName = c.FollowUpResult != null ? c.FollowUpResult.Name : string.Empty,
-                Notes = c.Notes,
-                UserId = c.UserId,
-                UserName = c.User != null ? c.User.Username : string.Empty
-            })
-            .FirstOrDefaultAsync();
+            .ToDto()
+            .FirstOrDefaultAsync(ct);
 
-        if (c == null) return NotFound();
-        return Ok(c);
+        if (item == null) return NotFound();
+
+        var access = await _db.EnsureLeadAccessAsync(User, item.CRMLeadId, ct);
+        if (access != null) return access;
+        return Ok(item);
     }
 
     [HttpPost]
@@ -100,16 +79,26 @@ public class CRMContactController : ControllerBase
         var validation = await _createValidator.ValidateAsync(request, ct);
         if (!validation.IsValid) return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
 
-        var leadExists = await _db.CRMLeads.AnyAsync(l => l.Id == request.CRMLeadId, ct);
-        if (!leadExists) return BadRequest(new { message = "مشتری یافت نشد." });
+        var access = await _db.EnsureLeadAccessAsync(User, request.CRMLeadId, ct);
+        if (access != null) return access;
 
-        var agentExists = await _db.OrganizationAgents.AnyAsync(a => a.Id == request.OrganizationAgentId, ct);
-        if (!agentExists) return BadRequest(new { message = "نماینده سازمان یافت نشد." });
+        var lead = await _db.CRMLeads
+            .Where(l => l.Id == request.CRMLeadId)
+            .Select(l => new { l.Id, l.OrganizationId })
+            .FirstOrDefaultAsync(ct);
+        if (lead == null) return BadRequest(new { message = "مشتری یافت نشد." });
+
+        var agentValid = await ValidateAgentAsync(request.OrganizationAgentId, lead.OrganizationId, ct);
+        if (!agentValid) return BadRequest(new { message = "نماینده سازمان متعلق به سازمان این مشتری نیست." });
 
         var resultExists = await _db.FollowUpResults.AnyAsync(r => r.Id == request.FollowUpResultId, ct);
         if (!resultExists) return BadRequest(new { message = "نتیجه تماس یافت نشد." });
 
-        var userId = Guid.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "کاربر جاری شناسایی نشد." });
+        }
 
         var contact = new CRMContact
         {
@@ -117,8 +106,8 @@ public class CRMContactController : ControllerBase
             OrganizationAgentId = request.OrganizationAgentId,
             ContactAt = request.ContactAt,
             FollowUpResultId = request.FollowUpResultId,
-            Notes = request.Notes,
-            UserId = userId
+            Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+            UserId = userId.Value
         };
 
         _db.CRMContacts.Add(contact);
@@ -137,11 +126,20 @@ public class CRMContactController : ControllerBase
         var validation = await _updateValidator.ValidateAsync(request, ct);
         if (!validation.IsValid) return BadRequest(validation.Errors.Select(e => e.ErrorMessage));
 
-        var contact = await _db.CRMContacts.FindAsync(new object[] { id }, ct);
+        var contact = await _db.CRMContacts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (contact == null) return NotFound();
 
-        var agentExists = await _db.OrganizationAgents.AnyAsync(a => a.Id == request.OrganizationAgentId, ct);
-        if (!agentExists) return BadRequest(new { message = "نماینده سازمان یافت نشد." });
+        var access = await _db.EnsureLeadAccessAsync(User, contact.CRMLeadId, ct);
+        if (access != null) return access;
+
+        var leadOrganizationId = await _db.CRMLeads
+            .Where(l => l.Id == contact.CRMLeadId)
+            .Select(l => (Guid?)l.OrganizationId)
+            .FirstOrDefaultAsync(ct);
+        if (!leadOrganizationId.HasValue) return BadRequest(new { message = "مشتری یافت نشد." });
+
+        var agentValid = await ValidateAgentAsync(request.OrganizationAgentId, leadOrganizationId.Value, ct);
+        if (!agentValid) return BadRequest(new { message = "نماینده سازمان متعلق به سازمان این مشتری نیست." });
 
         var resultExists = await _db.FollowUpResults.AnyAsync(r => r.Id == request.FollowUpResultId, ct);
         if (!resultExists) return BadRequest(new { message = "نتیجه تماس یافت نشد." });
@@ -149,7 +147,7 @@ public class CRMContactController : ControllerBase
         contact.OrganizationAgentId = request.OrganizationAgentId;
         contact.ContactAt = request.ContactAt;
         contact.FollowUpResultId = request.FollowUpResultId;
-        contact.Notes = request.Notes;
+        contact.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
 
         await _db.SaveChangesAsync(ct);
         await RecalculateLeadFirstContactAsync(contact.CRMLeadId, ct);
@@ -160,8 +158,11 @@ public class CRMContactController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
     {
-        var contact = await _db.CRMContacts.FindAsync(new object[] { id }, ct);
+        var contact = await _db.CRMContacts.FirstOrDefaultAsync(c => c.Id == id, ct);
         if (contact == null) return NotFound();
+
+        var access = await _db.EnsureLeadAccessAsync(User, contact.CRMLeadId, ct);
+        if (access != null) return access;
 
         var leadId = contact.CRMLeadId;
         contact.IsDeleted = true;
@@ -173,19 +174,24 @@ public class CRMContactController : ControllerBase
         return Ok(new { message = "تماس با موفقیت حذف شد." });
     }
 
+    private async Task<bool> ValidateAgentAsync(Guid agentId, Guid organizationId, CancellationToken ct)
+    {
+        return await _db.OrganizationAgents
+            .AnyAsync(a => a.Id == agentId && a.OrganizationId == organizationId, ct);
+    }
+
     private async Task RecalculateLeadFirstContactAsync(Guid leadId, CancellationToken ct)
     {
-        var lead = await _db.CRMLeads.FindAsync(new object[] { leadId }, ct);
-        if (lead != null)
-        {
-            var oldest = await _db.CRMContacts
-                .Where(c => c.CRMLeadId == leadId && !c.IsDeleted)
-                .OrderBy(c => c.ContactAt)
-                .Select(c => (DateTime?)c.ContactAt)
-                .FirstOrDefaultAsync(ct);
+        var lead = await _db.CRMLeads.FirstOrDefaultAsync(l => l.Id == leadId, ct);
+        if (lead == null) return;
 
-            lead.FirstContactAt = oldest;
-            await _db.SaveChangesAsync(ct);
-        }
+        var oldest = await _db.CRMContacts
+            .Where(c => c.CRMLeadId == leadId)
+            .OrderBy(c => c.ContactAt)
+            .Select(c => (DateTime?)c.ContactAt)
+            .FirstOrDefaultAsync(ct);
+
+        lead.FirstContactAt = oldest;
+        await _db.SaveChangesAsync(ct);
     }
 }

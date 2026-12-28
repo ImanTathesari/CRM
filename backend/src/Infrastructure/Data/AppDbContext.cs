@@ -247,10 +247,17 @@ public class AppDbContext : DbContext, IAppDbContext
         modelBuilder.Entity<CRMDemoMeeting>(entity =>
         {
             entity.HasIndex(d => d.CRMLeadId);
+            entity.HasIndex(d => d.MeetingAt);
+            entity.HasIndex(d => d.OrganizationAgentId);
+            entity.HasIndex(d => new { d.PresenterUserId, d.MeetingAt });
             entity.HasOne(d => d.CRMLead)
                 .WithMany(l => l.DemoMeetings)
                 .HasForeignKey(d => d.CRMLeadId)
                 .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(d => d.OrganizationAgent)
+                .WithMany()
+                .HasForeignKey(d => d.OrganizationAgentId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(d => d.PresenterUser)
                 .WithMany()
                 .HasForeignKey(d => d.PresenterUserId)
@@ -293,6 +300,10 @@ public class AppDbContext : DbContext, IAppDbContext
                 .WithMany()
                 .HasForeignKey(h => h.ToStatusId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(h => h.LossReason)
+                .WithMany()
+                .HasForeignKey(h => h.LossReasonId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(h => h.ChangedByUser)
                 .WithMany()
                 .HasForeignKey(h => h.ChangedByUserId)

@@ -101,6 +101,9 @@ namespace CRM.Data.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("OrganizationAgentId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("PresenterUserId")
                         .HasColumnType("TEXT");
 
@@ -120,7 +123,11 @@ namespace CRM.Data.Migrations
 
                     b.HasIndex("CRMLeadId");
 
-                    b.HasIndex("PresenterUserId");
+                    b.HasIndex("MeetingAt");
+
+                    b.HasIndex("OrganizationAgentId");
+
+                    b.HasIndex("PresenterUserId", "MeetingAt");
 
                     b.ToTable("CRMDemoMeetings");
                 });
@@ -314,6 +321,9 @@ namespace CRM.Data.Migrations
                     b.Property<Guid>("ToUserId")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("TransferOpenFollowUps")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("TEXT");
 
@@ -404,6 +414,9 @@ namespace CRM.Data.Migrations
                     b.Property<Guid>("FromStatusId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("LossReasonId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Reason")
                         .HasColumnType("TEXT");
 
@@ -423,6 +436,8 @@ namespace CRM.Data.Migrations
                     b.HasIndex("ChangedByUserId");
 
                     b.HasIndex("FromStatusId");
+
+                    b.HasIndex("LossReasonId");
 
                     b.HasIndex("ToStatusId");
 
@@ -994,12 +1009,19 @@ namespace CRM.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("CRM.Domain.Entities.OrganizationAgent", "OrganizationAgent")
+                        .WithMany()
+                        .HasForeignKey("OrganizationAgentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Domain.Entities.User", "PresenterUser")
                         .WithMany()
                         .HasForeignKey("PresenterUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("CRMLead");
+
+                    b.Navigation("OrganizationAgent");
 
                     b.Navigation("PresenterUser");
                 });
@@ -1131,6 +1153,11 @@ namespace CRM.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("CRM.Domain.Entities.LossReason", "LossReason")
+                        .WithMany()
+                        .HasForeignKey("LossReasonId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Domain.Entities.CRMStatus", "ToStatus")
                         .WithMany()
                         .HasForeignKey("ToStatusId")
@@ -1142,6 +1169,8 @@ namespace CRM.Data.Migrations
                     b.Navigation("ChangedByUser");
 
                     b.Navigation("FromStatus");
+
+                    b.Navigation("LossReason");
 
                     b.Navigation("ToStatus");
                 });
