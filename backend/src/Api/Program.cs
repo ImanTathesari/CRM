@@ -1,5 +1,6 @@
 using CRM.Application.Features.Auth;
 using CRM.Application.Features.BaseData.Validators;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using CRM.Application.Features.CRM.Validators;
 using CRM.Application.Features.Organizations.Validators;
@@ -68,6 +69,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
 builder.Services.AddEndpointsApiExplorer();

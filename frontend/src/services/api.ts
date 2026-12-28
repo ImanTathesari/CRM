@@ -12,10 +12,10 @@ import type {
   OrganizationDto, CreateOrganizationRequest, UpdateOrganizationRequest,
   OrganizationAgentDto, CreateOrganizationAgentRequest, UpdateOrganizationAgentRequest,
   UserDto, CreateUserRequest, UpdateUserRequest,
-  CRMLeadDto, CreateCRMLeadRequest, UpdateCRMLeadRequest,
+  CRMLeadDto, CreateCRMLeadRequest, UpdateCRMLeadRequest, ChangeLeadStatusRequest, CRMLead360Dto,
   CRMContactDto, CreateCRMContactRequest, UpdateCRMContactRequest,
-  CRMFollowUpDto, CreateCRMFollowUpRequest, CompleteCRMFollowUpRequest, RescheduleCRMFollowUpRequest, UpdateCRMFollowUpRequest, CRMWorktableResponse,
-  CRMDemoMeetingDto, CreateCRMDemoMeetingRequest, UpdateCRMDemoMeetingRequest,
+  CRMFollowUpDto, CreateCRMFollowUpRequest, CreateCRMFollowUpResponse, CompleteCRMFollowUpRequest, RescheduleCRMFollowUpRequest, UpdateCRMFollowUpRequest, CRMWorktableResponse,
+  CRMDemoMeetingDto, CreateCRMDemoMeetingRequest, UpdateCRMDemoMeetingRequest, RecordCRMDemoMeetingResultRequest, RescheduleCRMDemoMeetingRequest, CancelCRMDemoMeetingRequest, DemoMeetingStatus,
   CRMLeadAssignmentDto, CreateCRMLeadAssignmentRequest,
   CRMStatusHistoryDto,
 } from '@/types/api';
@@ -58,8 +58,11 @@ export const userApi = {
 export const crmLeadApi = {
   list: () => api.get<CRMLeadDto[]>('/crm-leads'),
   get: (id: string) => api.get<CRMLeadDto>(`/crm-leads/${id}`),
+  get360: (id: string) => api.get<CRMLead360Dto>(`/crm-leads/${id}/360`),
   create: (data: CreateCRMLeadRequest) => api.post<CRMLeadDto>('/crm-leads', data),
   update: (id: string, data: UpdateCRMLeadRequest) => api.put<CRMLeadDto>(`/crm-leads/${id}`, data),
+  changeStatus: (id: string, data: ChangeLeadStatusRequest) =>
+    api.post<CRMLeadDto>(`/crm-leads/${id}/change-status`, data),
 };
 
 // CRM Contacts API
@@ -93,7 +96,7 @@ export const crmFollowUpApi = {
     return api.get<CRMWorktableResponse>(qs ? `/crm-follow-ups/worktable?${qs}` : '/crm-follow-ups/worktable');
   },
   get: (id: string) => api.get<CRMFollowUpDto>(`/crm-follow-ups/${id}`),
-  create: (data: CreateCRMFollowUpRequest) => api.post<CRMFollowUpDto>('/crm-follow-ups', data),
+  create: (data: CreateCRMFollowUpRequest) => api.post<CreateCRMFollowUpResponse>('/crm-follow-ups', data),
   complete: (id: string, data: CompleteCRMFollowUpRequest) => api.post<void>(`/crm-follow-ups/${id}/complete`, data),
   reschedule: (id: string, data: RescheduleCRMFollowUpRequest) => api.put<void>(`/crm-follow-ups/${id}/reschedule`, data),
   update: (id: string, data: UpdateCRMFollowUpRequest) => api.put<CRMFollowUpDto>(`/crm-follow-ups/${id}`, data),
@@ -102,21 +105,70 @@ export const crmFollowUpApi = {
 
 // CRM DemoMeetings API
 export const crmDemoMeetingApi = {
-  list: () => api.get<CRMDemoMeetingDto[]>('/crm-demo-meetings'),
-  get: (id: string) => api.get<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}`),
+  list: (params?: {
+    leadId?: string;
+    presenterUserId?: string;
+    organizationAgentId?: string;
+    status?: DemoMeetingStatus;
+    from?: string;
+    to?: string;
+    search?: string;
+  }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.leadId) searchParams.append('leadId', params.leadId);
+    if (params?.presenterUserId) searchParams.append('presenterUserId', params.presenterUserId);
+    if (params?.organizationAgentId) searchParams.append('organizationAgentId', params.organizationAgentId);
+    if (params?.status) searchParams.append('status', params.status);
+    if (params?.from) searchParams.append('from', params.from);
+    if (params?.to) searchParams.append('to', params.to);
+    if (params?.search) searchParams.append('search', params.search);
+    const qs = searchParams.toString();
+    return api.get<CRMDemoMeetingDto[]>(qs ? `/crm-demo-meetings?${qs}` : '/crm-demo-meetings');
+  },
+  calendar: (
+    from: string,
+    to: string,
+    filters?: {
+      presenterUserId?: string;
+      leadId?: string;
+      status?: DemoMeetingStatus;
+    },
+  ) => {
+    const searchParams = new URLSearchParams();
+    searchParams.append('from', from);
+    searchParams.append('to', to);
+    if (filters?.presenterUserId) searchParams.append('presenterUserId', filters.presenterUserId);
+    if (filters?.leadId) searchParams.append('leadId', filters.leadId);
+    if (filters?.status) searchParams.append('status', filters.status);
+    return api.get<CRMDemoMeetingDto[]>(`/crm-demo-meetings/calendar?${searchParams.toString()}`);
+  },
+  getById: (id: string) => api.get<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}`),
   create: (data: CreateCRMDemoMeetingRequest) => api.post<CRMDemoMeetingDto>('/crm-demo-meetings', data),
   update: (id: string, data: UpdateCRMDemoMeetingRequest) => api.put<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}`, data),
+  recordResult: (id: string, data: RecordCRMDemoMeetingResultRequest) =>
+    api.post<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}/result`, data),
+  reschedule: (id: string, data: RescheduleCRMDemoMeetingRequest) =>
+    api.put<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}/reschedule`, data),
+  cancel: (id: string, data?: CancelCRMDemoMeetingRequest) =>
+    api.post<CRMDemoMeetingDto>(`/crm-demo-meetings/${id}/cancel`, data ?? {}),
 };
 
 // CRM LeadAssignments API
 export const crmLeadAssignmentApi = {
-  list: () => api.get<CRMLeadAssignmentDto[]>('/crm-lead-assignments'),
-  get: (id: string) => api.get<CRMLeadAssignmentDto>(`/crm-lead-assignments/${id}`),
+  list: (params?: { leadId?: string; fromUserId?: string; toUserId?: string }) => {
+    const searchParams = new URLSearchParams();
+    if (params?.leadId) searchParams.append('leadId', params.leadId);
+    if (params?.fromUserId) searchParams.append('fromUserId', params.fromUserId);
+    if (params?.toUserId) searchParams.append('toUserId', params.toUserId);
+    const qs = searchParams.toString();
+    return api.get<CRMLeadAssignmentDto[]>(qs ? `/crm-lead-assignments?${qs}` : '/crm-lead-assignments');
+  },
+  getById: (id: string) => api.get<CRMLeadAssignmentDto>(`/crm-lead-assignments/${id}`),
   create: (data: CreateCRMLeadAssignmentRequest) => api.post<CRMLeadAssignmentDto>('/crm-lead-assignments', data),
 };
 
 // CRM StatusHistory API
 export const crmStatusHistoryApi = {
-  list: () => api.get<CRMStatusHistoryDto[]>('/crm-status-history'),
+  list: (leadId?: string) => api.get<CRMStatusHistoryDto[]>(leadId ? `/crm-status-history?leadId=${leadId}` : '/crm-status-history'),
   get: (id: string) => api.get<CRMStatusHistoryDto>(`/crm-status-history/${id}`),
 };

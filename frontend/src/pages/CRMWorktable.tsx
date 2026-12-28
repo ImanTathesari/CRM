@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { CRMFollowUpDto } from '@/types/api';
 import { crmFollowUpApi, followUpResultApi, userApi, departmentApi } from '@/services/api';
 import { Button } from '@/components/ui/button';
@@ -275,9 +276,13 @@ export default function CRMWorktable() {
                           <Building2 className="h-4 w-4" />
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate font-medium text-slate-900">
+                          <Link
+                            to={`/crm-leads/${item.crmLeadId}`}
+                            className="block truncate font-medium text-slate-900 transition-colors hover:text-indigo-600"
+                            title="مشاهده پرونده ۳۶۰ درجه سرنخ"
+                          >
                             {item.organizationName}
-                          </p>
+                          </Link>
                           {item.notes && (
                             <p className="truncate text-[11px] text-slate-400 max-w-[220px]">
                               {item.notes}
@@ -287,12 +292,14 @@ export default function CRMWorktable() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span
+                      <Link
+                        to={`/crm-leads/${item.crmLeadId}`}
                         dir="ltr"
-                        className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 tabular-nums"
+                        className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700 tabular-nums"
+                        title="مشاهده پرونده ۳۶۰ درجه سرنخ"
                       >
                         {item.crmLeadCode}
-                      </span>
+                      </Link>
                     </TableCell>
                     <TableCell>
                       <span className="inline-flex items-center rounded-md bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-inset ring-slate-200/80 tabular-nums">

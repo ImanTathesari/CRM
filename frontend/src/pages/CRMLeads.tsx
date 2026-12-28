@@ -4,6 +4,7 @@ import {
   useCallback,
   useMemo,
 } from 'react';
+import { Link } from 'react-router-dom';
 import { CRMLeadDto } from '@/types/api';
 import {
   crmLeadApi,
@@ -380,7 +381,7 @@ export default function CRMLeads() {
               <TableHead>دما</TableHead>
               <TableHead>وضعیت</TableHead>
               <TableHead>کارشناس مسئول</TableHead>
-              <TableHead className="w-24 text-left">عملیات</TableHead>
+              <TableHead className="w-48 text-left">عملیات</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -409,8 +410,14 @@ export default function CRMLeads() {
                         {item.code}
                       </span>
                     </TableCell>
-                    <TableCell className="font-medium text-slate-900">
-                      {getName(organizations, item.organizationId)}
+                    <TableCell>
+                      <Link
+                        to={`/crm-leads/${item.id}`}
+                        className="font-medium text-slate-900 transition-colors hover:text-indigo-600"
+                        title="مشاهده پرونده ۳۶۰ درجه سرنخ"
+                      >
+                        {getName(organizations, item.organizationId)}
+                      </Link>
                     </TableCell>
                     <TableCell className="text-slate-600">
                       {getName(leadSources, item.leadSourceId)}
@@ -452,6 +459,17 @@ export default function CRMLeads() {
                     </TableCell>
                     <TableCell className="text-left">
                       <div className="flex items-center justify-end gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          asChild
+                          className="h-8 px-2.5 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50/70"
+                        >
+                          <Link to={`/crm-leads/${item.id}`}>
+                            <Target className="h-3.5 w-3.5" />
+                            <span>پرونده ۳۶۰</span>
+                          </Link>
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"

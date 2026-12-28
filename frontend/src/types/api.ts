@@ -234,8 +234,18 @@ export interface CRMLeadDto extends BaseDto {
   code: string;
   organizationId: string;
   organizationName: string;
+  organizationTypeName: string;
+  organizationTypeId: string;
+  provinceId: string;
+  provinceName: string;
+  organizationPhone?: string;
+  organizationAddress?: string;
+  organizationWebsite?: string;
   agentId?: string;
   agentFullName?: string;
+  agentMobile?: string;
+  agentRoleTitle?: string;
+  agentEmail?: string;
   leadSourceId: string;
   leadSourceName: string;
   temperature: LeadTemperature;
@@ -248,9 +258,16 @@ export interface CRMLeadDto extends BaseDto {
   statusId: string;
   statusName: string;
   statusColor: string;
+  statusSortOrder: number;
+  statusIsClosed: boolean;
   lossReasonId?: string;
   lossReasonName?: string;
   statusDescription?: string;
+  firstContactAt?: string;
+  nextFollowUpAt?: string;
+  isStagnant: boolean;
+  followUpCount: number;
+  demoMeetingCount: number;
 }
 export interface CreateCRMLeadRequest {
   code?: string;
@@ -279,6 +296,41 @@ export interface UpdateCRMLeadRequest extends BaseDto {
   statusId: string;
   lossReasonId?: string;
   statusDescription?: string;
+}
+
+export interface ChangeLeadStatusRequest {
+  statusId: string;
+  lossReasonId?: string;
+  statusDescription?: string;
+}
+
+export type CRMLeadTimelineEventType =
+  | 'created'
+  | 'contact'
+  | 'followUp'
+  | 'demoMeeting'
+  | 'assignment'
+  | 'statusChange'
+  | string;
+
+export interface CRMLeadTimelineItemDto {
+  type: CRMLeadTimelineEventType;
+  entityId?: string;
+  timestamp: string;
+  title: string;
+  description?: string;
+  actorName?: string;
+  status?: string;
+}
+
+export interface CRMLead360Dto {
+  lead: CRMLeadDto;
+  contacts: CRMContactDto[];
+  followUps: CRMFollowUpDto[];
+  demoMeetings: CRMDemoMeetingDto[];
+  assignments: CRMLeadAssignmentDto[];
+  statusHistory: CRMStatusHistoryDto[];
+  timeline: CRMLeadTimelineItemDto[];
 }
 
 // CRM Contact
@@ -344,6 +396,10 @@ export interface CompleteCRMFollowUpRequest {
 export interface RescheduleCRMFollowUpRequest {
   scheduledAt: string;
 }
+export interface CreateCRMFollowUpResponse {
+  id: string;
+  sequenceNumber: number;
+}
 export interface UpdateCRMFollowUpRequest extends BaseDto {
   crmLeadId: string;
   scheduledAt: string;
@@ -366,10 +422,17 @@ export interface CRMWorktableResponse {
 }
 
 // CRM DemoMeeting
-export type DemoMeetingStatus = 'Scheduled' | 'Completed' | 'Cancelled';
+export type DemoMeetingStatus = 'Scheduled' | 'Completed' | 'NoShow' | 'Cancelled';
+export type DemoMeetingResultStatus = 'Completed' | 'NoShow' | 'Cancelled';
 
 export interface CRMDemoMeetingDto extends BaseDto {
   crmLeadId: string;
+  crmLeadCode: string;
+  organizationName: string;
+  organizationAgentId?: string;
+  organizationAgentName?: string;
+  organizationAgentMobile?: string;
+  organizationAgentRoleTitle?: string;
   meetingAt: string;
   presenterUserId?: string;
   presenterUserName?: string;
@@ -379,6 +442,7 @@ export interface CRMDemoMeetingDto extends BaseDto {
 }
 export interface CreateCRMDemoMeetingRequest {
   crmLeadId: string;
+  organizationAgentId?: string;
   meetingAt: string;
   presenterUserId?: string;
   status: DemoMeetingStatus;
@@ -387,26 +451,45 @@ export interface CreateCRMDemoMeetingRequest {
 }
 export interface UpdateCRMDemoMeetingRequest extends BaseDto {
   crmLeadId: string;
+  organizationAgentId?: string;
   meetingAt: string;
   presenterUserId?: string;
   status: DemoMeetingStatus;
   result?: string;
   notes?: string;
 }
+export interface RecordCRMDemoMeetingResultRequest {
+  status: DemoMeetingResultStatus;
+  result?: string;
+  notes?: string;
+}
+export interface RescheduleCRMDemoMeetingRequest {
+  meetingAt: string;
+}
+export interface CancelCRMDemoMeetingRequest {
+  reason?: string;
+  notes?: string;
+}
 
 // CRM LeadAssignment
 export interface CRMLeadAssignmentDto extends BaseDto {
   crmLeadId: string;
+  crmLeadCode: string;
+  organizationName: string;
   fromUserId: string;
+  fromUserName: string;
   toUserId: string;
+  toUserName: string;
   reason?: string;
+  transferOpenFollowUps: boolean;
   assignedAt: string;
 }
 export interface CreateCRMLeadAssignmentRequest {
   crmLeadId: string;
-  fromUserId: string;
+  fromUserId?: string;
   toUserId: string;
   reason?: string;
+  transferOpenFollowUps: boolean;
 }
 
 // CRM StatusHistory
@@ -416,7 +499,10 @@ export interface CRMStatusHistoryDto extends BaseDto {
   fromStatusName: string;
   toStatusId: string;
   toStatusName: string;
+  lossReasonId?: string;
+  lossReasonName?: string;
   reason?: string;
   changedByUserId?: string;
+  changedByUserName?: string;
   changedAt: string;
 }
