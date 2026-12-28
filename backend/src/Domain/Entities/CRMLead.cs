@@ -14,6 +14,7 @@ public class CRMLead : BaseEntity, ISoftDeletable, IAuditable
     public string? DataVolume { get; set; }
     public Guid? CurrentSoftwareId { get; set; }
     public Guid? AssignedUserId { get; set; }
+    public Guid? CreatedByUserId { get; set; }
     public Guid StatusId { get; set; }
     public Guid? LossReasonId { get; set; }
     public string? StatusDescription { get; set; }
@@ -27,6 +28,7 @@ public class CRMLead : BaseEntity, ISoftDeletable, IAuditable
     public LeadSource LeadSource { get; set; } = null!;
     public CurrentSoftware? CurrentSoftware { get; set; }
     public User? AssignedUser { get; set; }
+    public User? CreatedByUser { get; set; }
     public CRMStatus Status { get; set; } = null!;
     public LossReason? LossReason { get; set; }
 

@@ -6,6 +6,8 @@ using CRM.Application.Features.CRM.Validators;
 using CRM.Application.Features.Organizations.Validators;
 using CRM.Application.Interfaces;
 using CRM.Api.Middleware;
+using CRM.Api.Services;
+using CRM.Application.Features.Reports;
 using CRM.Infrastructure.Data;
 using CRM.Infrastructure.Data.Seeding;
 using FluentValidation;
@@ -27,6 +29,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReportService, ReportService>();
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(AuthService).Assembly));
 builder.Services.AddValidatorsFromAssemblyContaining<LoginValidator>();

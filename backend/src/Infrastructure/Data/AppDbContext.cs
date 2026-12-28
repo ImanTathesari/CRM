@@ -185,6 +185,10 @@ public class AppDbContext : DbContext, IAppDbContext
                 .WithMany()
                 .HasForeignKey(l => l.AssignedUserId)
                 .OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(l => l.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(l => l.CreatedByUserId)
+                .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(l => l.Status)
                 .WithMany()
                 .HasForeignKey(l => l.StatusId)

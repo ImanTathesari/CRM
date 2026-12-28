@@ -220,6 +220,9 @@ namespace CRM.Data.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("CurrentSoftwareId")
                         .HasColumnType("TEXT");
 
@@ -272,6 +275,8 @@ namespace CRM.Data.Migrations
                         .IsUnique();
 
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CreatedByUserId");
 
                     b.HasIndex("CurrentSoftwareId");
 
@@ -1064,6 +1069,11 @@ namespace CRM.Data.Migrations
                         .HasForeignKey("AssignedUserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("CRM.Domain.Entities.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("CRM.Domain.Entities.CurrentSoftware", "CurrentSoftware")
                         .WithMany()
                         .HasForeignKey("CurrentSoftwareId")
@@ -1095,6 +1105,8 @@ namespace CRM.Data.Migrations
                     b.Navigation("Agent");
 
                     b.Navigation("AssignedUser");
+
+                    b.Navigation("CreatedByUser");
 
                     b.Navigation("CurrentSoftware");
 

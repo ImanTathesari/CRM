@@ -257,6 +257,7 @@ public class CRMLeadController : ControllerBase
             DataVolume = NormalizeOptional(request.DataVolume),
             CurrentSoftwareId = currentSoftwareId,
             AssignedUserId = assignedUserId,
+            CreatedByUserId = currentUserId.Value,
             StatusId = status.Id,
             LossReasonId = lossReasonId,
             StatusDescription = NormalizeOptional(request.StatusDescription)
